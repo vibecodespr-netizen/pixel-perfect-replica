@@ -52,7 +52,7 @@ function Catalogue() {
   const [max, setMax] = useState(search.max?.toString() ?? "");
   const [filtersOpen, setFiltersOpen] = useState(false);
 
-  const set = (patch: Partial<typeof search>) => {
+  const set = (patch: { [K in keyof typeof search]?: (typeof search)[K] | undefined }) => {
     void navigate({ to: ".", search: (prev) => compact({ ...prev, ...patch, page: undefined }) });
   };
   const applyPrice = (e: FormEvent) => {
