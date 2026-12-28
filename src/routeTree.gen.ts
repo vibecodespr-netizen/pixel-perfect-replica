@@ -10,33 +10,373 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SiteRouteImport } from './routes/_site'
+import { Route as AdminRouteImport } from './routes/admin'
+import { Route as SiteAboutRouteImport } from './routes/_site/about'
+import { Route as SiteAccountRouteImport } from './routes/_site/account'
+import { Route as SiteBookRouteImport } from './routes/_site/book'
+import { Route as SiteCartRouteImport } from './routes/_site/cart'
+import { Route as SiteCheckoutRouteImport } from './routes/_site/checkout'
+import { Route as SiteContactRouteImport } from './routes/_site/contact'
+import { Route as SiteFrameFinderRouteImport } from './routes/_site/frame-finder'
+import { Route as SiteLensGuideRouteImport } from './routes/_site/lens-guide'
+import { Route as SiteLocationsRouteImport } from './routes/_site/locations'
+import { Route as SitePrescriptionRouteImport } from './routes/_site/prescription'
+import { Route as SiteServicesRouteImport } from './routes/_site/services'
+import { Route as SiteSignInRouteImport } from './routes/_site/sign-in'
+import { Route as SiteTrackRouteImport } from './routes/_site/track'
+import { Route as SiteTryOnRouteImport } from './routes/_site/try-on'
+import { Route as SiteWishlistRouteImport } from './routes/_site/wishlist'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminSectionRouteImport } from './routes/admin.$section'
+import { Route as SiteAppointmentReferenceRouteImport } from './routes/_site/appointment.$reference'
+import { Route as SiteBlogIndexRouteImport } from './routes/_site/blog.index'
+import { Route as SiteBlogSlugRouteImport } from './routes/_site/blog.$slug'
+import { Route as SiteEyewearIndexRouteImport } from './routes/_site/eyewear.index'
+import { Route as SiteEyewearSlugRouteImport } from './routes/_site/eyewear.$slug'
+import { Route as SiteOrderOrderNumberRouteImport } from './routes/_site/order.$orderNumber'
+import { Route as ApiAuthSplatRouteImport } from './routes/api/auth.$'
+import { Route as ApiPublicMediaSplatRouteImport } from './routes/api/public/media.$'
+import { Route as ApiPublicMpesaCallbackTokenRouteImport } from './routes/api/public/mpesa/callback.$token'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SiteRoute = SiteRouteImport.update({
+  id: '/_site',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SiteAboutRoute = SiteAboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteAccountRoute = SiteAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteBookRoute = SiteBookRouteImport.update({
+  id: '/book',
+  path: '/book',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteCartRoute = SiteCartRouteImport.update({
+  id: '/cart',
+  path: '/cart',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteCheckoutRoute = SiteCheckoutRouteImport.update({
+  id: '/checkout',
+  path: '/checkout',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteContactRoute = SiteContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteFrameFinderRoute = SiteFrameFinderRouteImport.update({
+  id: '/frame-finder',
+  path: '/frame-finder',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteLensGuideRoute = SiteLensGuideRouteImport.update({
+  id: '/lens-guide',
+  path: '/lens-guide',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteLocationsRoute = SiteLocationsRouteImport.update({
+  id: '/locations',
+  path: '/locations',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SitePrescriptionRoute = SitePrescriptionRouteImport.update({
+  id: '/prescription',
+  path: '/prescription',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteServicesRoute = SiteServicesRouteImport.update({
+  id: '/services',
+  path: '/services',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteSignInRoute = SiteSignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteTrackRoute = SiteTrackRouteImport.update({
+  id: '/track',
+  path: '/track',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteTryOnRoute = SiteTryOnRouteImport.update({
+  id: '/try-on',
+  path: '/try-on',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteWishlistRoute = SiteWishlistRouteImport.update({
+  id: '/wishlist',
+  path: '/wishlist',
+  getParentRoute: () => SiteRoute,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminSectionRoute = AdminSectionRouteImport.update({
+  id: '/$section',
+  path: '/$section',
+  getParentRoute: () => AdminRoute,
+} as any)
+const SiteAppointmentReferenceRoute =
+  SiteAppointmentReferenceRouteImport.update({
+    id: '/appointment/$reference',
+    path: '/appointment/$reference',
+    getParentRoute: () => SiteRoute,
+  } as any)
+const SiteBlogIndexRoute = SiteBlogIndexRouteImport.update({
+  id: '/blog/',
+  path: '/blog/',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteBlogSlugRoute = SiteBlogSlugRouteImport.update({
+  id: '/blog/$slug',
+  path: '/blog/$slug',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteEyewearIndexRoute = SiteEyewearIndexRouteImport.update({
+  id: '/eyewear/',
+  path: '/eyewear/',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteEyewearSlugRoute = SiteEyewearSlugRouteImport.update({
+  id: '/eyewear/$slug',
+  path: '/eyewear/$slug',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteOrderOrderNumberRoute = SiteOrderOrderNumberRouteImport.update({
+  id: '/order/$orderNumber',
+  path: '/order/$orderNumber',
+  getParentRoute: () => SiteRoute,
+} as any)
+const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
+  id: '/api/auth/$',
+  path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicMediaSplatRoute = ApiPublicMediaSplatRouteImport.update({
+  id: '/api/public/media/$',
+  path: '/api/public/media/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicMpesaCallbackTokenRoute =
+  ApiPublicMpesaCallbackTokenRouteImport.update({
+    id: '/api/public/mpesa/callback/$token',
+    path: '/api/public/mpesa/callback/$token',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
+  '/about': typeof SiteAboutRoute
+  '/account': typeof SiteAccountRoute
+  '/book': typeof SiteBookRoute
+  '/cart': typeof SiteCartRoute
+  '/checkout': typeof SiteCheckoutRoute
+  '/contact': typeof SiteContactRoute
+  '/frame-finder': typeof SiteFrameFinderRoute
+  '/lens-guide': typeof SiteLensGuideRoute
+  '/locations': typeof SiteLocationsRoute
+  '/prescription': typeof SitePrescriptionRoute
+  '/services': typeof SiteServicesRoute
+  '/sign-in': typeof SiteSignInRoute
+  '/track': typeof SiteTrackRoute
+  '/try-on': typeof SiteTryOnRoute
+  '/wishlist': typeof SiteWishlistRoute
+  '/admin/$section': typeof AdminSectionRoute
+  '/admin/': typeof AdminIndexRoute
+  '/appointment/$reference': typeof SiteAppointmentReferenceRoute
+  '/blog/$slug': typeof SiteBlogSlugRoute
+  '/eyewear/$slug': typeof SiteEyewearSlugRoute
+  '/order/$orderNumber': typeof SiteOrderOrderNumberRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
+  '/blog/': typeof SiteBlogIndexRoute
+  '/eyewear/': typeof SiteEyewearIndexRoute
+  '/api/public/media/$': typeof ApiPublicMediaSplatRoute
+  '/api/public/mpesa/callback/$token': typeof ApiPublicMpesaCallbackTokenRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/about': typeof SiteAboutRoute
+  '/account': typeof SiteAccountRoute
+  '/book': typeof SiteBookRoute
+  '/cart': typeof SiteCartRoute
+  '/checkout': typeof SiteCheckoutRoute
+  '/contact': typeof SiteContactRoute
+  '/frame-finder': typeof SiteFrameFinderRoute
+  '/lens-guide': typeof SiteLensGuideRoute
+  '/locations': typeof SiteLocationsRoute
+  '/prescription': typeof SitePrescriptionRoute
+  '/services': typeof SiteServicesRoute
+  '/sign-in': typeof SiteSignInRoute
+  '/track': typeof SiteTrackRoute
+  '/try-on': typeof SiteTryOnRoute
+  '/wishlist': typeof SiteWishlistRoute
+  '/admin/$section': typeof AdminSectionRoute
+  '/admin': typeof AdminIndexRoute
+  '/appointment/$reference': typeof SiteAppointmentReferenceRoute
+  '/blog/$slug': typeof SiteBlogSlugRoute
+  '/eyewear/$slug': typeof SiteEyewearSlugRoute
+  '/order/$orderNumber': typeof SiteOrderOrderNumberRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
+  '/blog': typeof SiteBlogIndexRoute
+  '/eyewear': typeof SiteEyewearIndexRoute
+  '/api/public/media/$': typeof ApiPublicMediaSplatRoute
+  '/api/public/mpesa/callback/$token': typeof ApiPublicMpesaCallbackTokenRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_site': typeof SiteRouteWithChildren
+  '/admin': typeof AdminRouteWithChildren
+  '/_site/about': typeof SiteAboutRoute
+  '/_site/account': typeof SiteAccountRoute
+  '/_site/book': typeof SiteBookRoute
+  '/_site/cart': typeof SiteCartRoute
+  '/_site/checkout': typeof SiteCheckoutRoute
+  '/_site/contact': typeof SiteContactRoute
+  '/_site/frame-finder': typeof SiteFrameFinderRoute
+  '/_site/lens-guide': typeof SiteLensGuideRoute
+  '/_site/locations': typeof SiteLocationsRoute
+  '/_site/prescription': typeof SitePrescriptionRoute
+  '/_site/services': typeof SiteServicesRoute
+  '/_site/sign-in': typeof SiteSignInRoute
+  '/_site/track': typeof SiteTrackRoute
+  '/_site/try-on': typeof SiteTryOnRoute
+  '/_site/wishlist': typeof SiteWishlistRoute
+  '/admin/$section': typeof AdminSectionRoute
+  '/admin/': typeof AdminIndexRoute
+  '/_site/appointment/$reference': typeof SiteAppointmentReferenceRoute
+  '/_site/blog/$slug': typeof SiteBlogSlugRoute
+  '/_site/eyewear/$slug': typeof SiteEyewearSlugRoute
+  '/_site/order/$orderNumber': typeof SiteOrderOrderNumberRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
+  '/_site/blog/': typeof SiteBlogIndexRoute
+  '/_site/eyewear/': typeof SiteEyewearIndexRoute
+  '/api/public/media/$': typeof ApiPublicMediaSplatRoute
+  '/api/public/mpesa/callback/$token': typeof ApiPublicMpesaCallbackTokenRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/admin'
+    | '/about'
+    | '/account'
+    | '/book'
+    | '/cart'
+    | '/checkout'
+    | '/contact'
+    | '/frame-finder'
+    | '/lens-guide'
+    | '/locations'
+    | '/prescription'
+    | '/services'
+    | '/sign-in'
+    | '/track'
+    | '/try-on'
+    | '/wishlist'
+    | '/admin/$section'
+    | '/admin/'
+    | '/appointment/$reference'
+    | '/blog/$slug'
+    | '/eyewear/$slug'
+    | '/order/$orderNumber'
+    | '/api/auth/$'
+    | '/blog/'
+    | '/eyewear/'
+    | '/api/public/media/$'
+    | '/api/public/mpesa/callback/$token'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/about'
+    | '/account'
+    | '/book'
+    | '/cart'
+    | '/checkout'
+    | '/contact'
+    | '/frame-finder'
+    | '/lens-guide'
+    | '/locations'
+    | '/prescription'
+    | '/services'
+    | '/sign-in'
+    | '/track'
+    | '/try-on'
+    | '/wishlist'
+    | '/admin/$section'
+    | '/admin'
+    | '/appointment/$reference'
+    | '/blog/$slug'
+    | '/eyewear/$slug'
+    | '/order/$orderNumber'
+    | '/api/auth/$'
+    | '/blog'
+    | '/eyewear'
+    | '/api/public/media/$'
+    | '/api/public/mpesa/callback/$token'
+  id:
+    | '__root__'
+    | '/'
+    | '/_site'
+    | '/admin'
+    | '/_site/about'
+    | '/_site/account'
+    | '/_site/book'
+    | '/_site/cart'
+    | '/_site/checkout'
+    | '/_site/contact'
+    | '/_site/frame-finder'
+    | '/_site/lens-guide'
+    | '/_site/locations'
+    | '/_site/prescription'
+    | '/_site/services'
+    | '/_site/sign-in'
+    | '/_site/track'
+    | '/_site/try-on'
+    | '/_site/wishlist'
+    | '/admin/$section'
+    | '/admin/'
+    | '/_site/appointment/$reference'
+    | '/_site/blog/$slug'
+    | '/_site/eyewear/$slug'
+    | '/_site/order/$orderNumber'
+    | '/api/auth/$'
+    | '/_site/blog/'
+    | '/_site/eyewear/'
+    | '/api/public/media/$'
+    | '/api/public/mpesa/callback/$token'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  SiteRoute: typeof SiteRouteWithChildren
+  AdminRoute: typeof AdminRouteWithChildren
+  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiPublicMediaSplatRoute: typeof ApiPublicMediaSplatRoute
+  ApiPublicMpesaCallbackTokenRoute: typeof ApiPublicMpesaCallbackTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +388,274 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_site': {
+      id: '/_site'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof SiteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_site/about': {
+      id: '/_site/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof SiteAboutRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/account': {
+      id: '/_site/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof SiteAccountRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/book': {
+      id: '/_site/book'
+      path: '/book'
+      fullPath: '/book'
+      preLoaderRoute: typeof SiteBookRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/cart': {
+      id: '/_site/cart'
+      path: '/cart'
+      fullPath: '/cart'
+      preLoaderRoute: typeof SiteCartRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/checkout': {
+      id: '/_site/checkout'
+      path: '/checkout'
+      fullPath: '/checkout'
+      preLoaderRoute: typeof SiteCheckoutRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/contact': {
+      id: '/_site/contact'
+      path: '/contact'
+      fullPath: '/contact'
+      preLoaderRoute: typeof SiteContactRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/frame-finder': {
+      id: '/_site/frame-finder'
+      path: '/frame-finder'
+      fullPath: '/frame-finder'
+      preLoaderRoute: typeof SiteFrameFinderRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/lens-guide': {
+      id: '/_site/lens-guide'
+      path: '/lens-guide'
+      fullPath: '/lens-guide'
+      preLoaderRoute: typeof SiteLensGuideRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/locations': {
+      id: '/_site/locations'
+      path: '/locations'
+      fullPath: '/locations'
+      preLoaderRoute: typeof SiteLocationsRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/prescription': {
+      id: '/_site/prescription'
+      path: '/prescription'
+      fullPath: '/prescription'
+      preLoaderRoute: typeof SitePrescriptionRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/services': {
+      id: '/_site/services'
+      path: '/services'
+      fullPath: '/services'
+      preLoaderRoute: typeof SiteServicesRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/sign-in': {
+      id: '/_site/sign-in'
+      path: '/sign-in'
+      fullPath: '/sign-in'
+      preLoaderRoute: typeof SiteSignInRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/track': {
+      id: '/_site/track'
+      path: '/track'
+      fullPath: '/track'
+      preLoaderRoute: typeof SiteTrackRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/try-on': {
+      id: '/_site/try-on'
+      path: '/try-on'
+      fullPath: '/try-on'
+      preLoaderRoute: typeof SiteTryOnRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/wishlist': {
+      id: '/_site/wishlist'
+      path: '/wishlist'
+      fullPath: '/wishlist'
+      preLoaderRoute: typeof SiteWishlistRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/$section': {
+      id: '/admin/$section'
+      path: '/$section'
+      fullPath: '/admin/$section'
+      preLoaderRoute: typeof AdminSectionRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_site/appointment/$reference': {
+      id: '/_site/appointment/$reference'
+      path: '/appointment/$reference'
+      fullPath: '/appointment/$reference'
+      preLoaderRoute: typeof SiteAppointmentReferenceRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/blog/': {
+      id: '/_site/blog/'
+      path: '/blog'
+      fullPath: '/blog/'
+      preLoaderRoute: typeof SiteBlogIndexRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/blog/$slug': {
+      id: '/_site/blog/$slug'
+      path: '/blog/$slug'
+      fullPath: '/blog/$slug'
+      preLoaderRoute: typeof SiteBlogSlugRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/eyewear/': {
+      id: '/_site/eyewear/'
+      path: '/eyewear'
+      fullPath: '/eyewear/'
+      preLoaderRoute: typeof SiteEyewearIndexRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/eyewear/$slug': {
+      id: '/_site/eyewear/$slug'
+      path: '/eyewear/$slug'
+      fullPath: '/eyewear/$slug'
+      preLoaderRoute: typeof SiteEyewearSlugRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/order/$orderNumber': {
+      id: '/_site/order/$orderNumber'
+      path: '/order/$orderNumber'
+      fullPath: '/order/$orderNumber'
+      preLoaderRoute: typeof SiteOrderOrderNumberRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/api/auth/$': {
+      id: '/api/auth/$'
+      path: '/api/auth/$'
+      fullPath: '/api/auth/$'
+      preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/media/$': {
+      id: '/api/public/media/$'
+      path: '/api/public/media/$'
+      fullPath: '/api/public/media/$'
+      preLoaderRoute: typeof ApiPublicMediaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mpesa/callback/$token': {
+      id: '/api/public/mpesa/callback/$token'
+      path: '/api/public/mpesa/callback/$token'
+      fullPath: '/api/public/mpesa/callback/$token'
+      preLoaderRoute: typeof ApiPublicMpesaCallbackTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
+interface SiteRouteChildren {
+  SiteAboutRoute: typeof SiteAboutRoute
+  SiteAccountRoute: typeof SiteAccountRoute
+  SiteBookRoute: typeof SiteBookRoute
+  SiteCartRoute: typeof SiteCartRoute
+  SiteCheckoutRoute: typeof SiteCheckoutRoute
+  SiteContactRoute: typeof SiteContactRoute
+  SiteFrameFinderRoute: typeof SiteFrameFinderRoute
+  SiteLensGuideRoute: typeof SiteLensGuideRoute
+  SiteLocationsRoute: typeof SiteLocationsRoute
+  SitePrescriptionRoute: typeof SitePrescriptionRoute
+  SiteServicesRoute: typeof SiteServicesRoute
+  SiteSignInRoute: typeof SiteSignInRoute
+  SiteTrackRoute: typeof SiteTrackRoute
+  SiteTryOnRoute: typeof SiteTryOnRoute
+  SiteWishlistRoute: typeof SiteWishlistRoute
+  SiteAppointmentReferenceRoute: typeof SiteAppointmentReferenceRoute
+  SiteBlogSlugRoute: typeof SiteBlogSlugRoute
+  SiteEyewearSlugRoute: typeof SiteEyewearSlugRoute
+  SiteOrderOrderNumberRoute: typeof SiteOrderOrderNumberRoute
+  SiteBlogIndexRoute: typeof SiteBlogIndexRoute
+  SiteEyewearIndexRoute: typeof SiteEyewearIndexRoute
+}
+
+const SiteRouteChildren: SiteRouteChildren = {
+  SiteAboutRoute: SiteAboutRoute,
+  SiteAccountRoute: SiteAccountRoute,
+  SiteBookRoute: SiteBookRoute,
+  SiteCartRoute: SiteCartRoute,
+  SiteCheckoutRoute: SiteCheckoutRoute,
+  SiteContactRoute: SiteContactRoute,
+  SiteFrameFinderRoute: SiteFrameFinderRoute,
+  SiteLensGuideRoute: SiteLensGuideRoute,
+  SiteLocationsRoute: SiteLocationsRoute,
+  SitePrescriptionRoute: SitePrescriptionRoute,
+  SiteServicesRoute: SiteServicesRoute,
+  SiteSignInRoute: SiteSignInRoute,
+  SiteTrackRoute: SiteTrackRoute,
+  SiteTryOnRoute: SiteTryOnRoute,
+  SiteWishlistRoute: SiteWishlistRoute,
+  SiteAppointmentReferenceRoute: SiteAppointmentReferenceRoute,
+  SiteBlogSlugRoute: SiteBlogSlugRoute,
+  SiteEyewearSlugRoute: SiteEyewearSlugRoute,
+  SiteOrderOrderNumberRoute: SiteOrderOrderNumberRoute,
+  SiteBlogIndexRoute: SiteBlogIndexRoute,
+  SiteEyewearIndexRoute: SiteEyewearIndexRoute,
+}
+
+const SiteRouteWithChildren = SiteRoute._addFileChildren(SiteRouteChildren)
+
+interface AdminRouteChildren {
+  AdminSectionRoute: typeof AdminSectionRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminSectionRoute: AdminSectionRoute,
+  AdminIndexRoute: AdminIndexRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  SiteRoute: SiteRouteWithChildren,
+  AdminRoute: AdminRouteWithChildren,
+  ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiPublicMediaSplatRoute: ApiPublicMediaSplatRoute,
+  ApiPublicMpesaCallbackTokenRoute: ApiPublicMpesaCallbackTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
