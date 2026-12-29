@@ -1,4 +1,3 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { db, isUuid } from "./db.server";
 import { DAYS, getResource, type Field, type ResourceKey } from "./admin-resources";
 import { normalizeKenyanPhone, slugify } from "./format";
@@ -14,10 +13,35 @@ export async function loadRoles(userId: string): Promise<Me> {
   return { roles, isAdmin: roles.includes("admin"), isStaff: roles.length > 0 };
 }
 
-/** Refuses anyone who is not staff. The role is read with the caller's own access, never trusted from the browser. */
-export async function requireStaff(client: SupabaseClient, needAdmin = false): Promise<void> {
-  const { data, error } = await client.rpc(needAdmin ? "is_admin" : "is_staff");
-  if (error || data !== true) throw new Error("Forbidden");
+/** Who is acting in the back office: resolved on the server from the sign-in session and the roles table. */
+export interface Actor { userId: string; isAdmin: boolean }
+
+/** Refuses anyone who is not staff (or not an admin, when `needAdmin`). Never trusts a role sent by the browser. */
+export async function requireStaff(userId: string, needAdmin = false): Promise<Actor> {
+  const me = await loadRoles(userId);
+  if (!me.isStaff || (needAdmin && !me.isAdmin)) throw new Error("Forbidden");
+  return { userId, isAdmin: me.isAdmin };
+}
+
+/** Lists only admins may read. */
+const ADMIN_READ: ResourceKey[] = ["invitations", "audit"];
+/** May this person add or delete entries here? Staff may only edit stock, not add or remove colours. */
+export function canWrite(actor: Actor, key: ResourceKey, action: "create" | "update" | "delete"): boolean {
+  if (actor.isAdmin) return true;
+  if (getResource(key).adminOnly) return false;
+  return !(key === "inventory" && action !== "update");
+}
+
+async function audit(actor: Actor, table: string, action: string, recordId: string | null, summary: string | null): Promise<void> {
+  const { error } = await db().from("audit_logs").insert({ actor_id: actor.userId, table_name: table, action, record_id: recordId, summary });
+  if (error) console.error("Audit log failed", error);
+}
+function summaryOf(row: Record<string, unknown> | null | undefined): string | null {
+  for (const k of ["name", "title", "order_number", "reference", "code", "email", "color_name", "author_name", "display_name"]) {
+    const v = row?.[k];
+    if (typeof v === "string" && v) return v.slice(0, 200);
+  }
+  return null;
 }
 
 class InputError extends Error {}
@@ -84,9 +108,10 @@ function coerce(field: Field, value: unknown): unknown {
 
 export type SaveResult = { ok: true; id: string } | { ok: false; message: string };
 
-export async function listRows(client: SupabaseClient, key: ResourceKey, opts: { page: number; pageSize: number; filter?: { column: string; value: string } | undefined; search?: string | undefined }) {
+export async function listRows(actor: Actor, key: ResourceKey, opts: { page: number; pageSize: number; filter?: { column: string; value: string } | undefined; search?: string | undefined }) {
   const res = getResource(key);
-  let query = client.from(res.table).select("*", { count: "exact" });
+  if (ADMIN_READ.includes(key) && !actor.isAdmin) throw new Error("Forbidden");
+  let query = db().from(res.table).select("*", { count: "exact" });
   if (opts.filter && res.fields.some((f) => f.key === opts.filter?.column)) query = query.eq(opts.filter.column, opts.filter.value);
   const search = opts.search?.replace(/[,()%*\\]/g, " ").trim().slice(0, 60);
   if (search) query = query.ilike(res.labelKey, `%${search}%`);
@@ -99,9 +124,10 @@ export async function listRows(client: SupabaseClient, key: ResourceKey, opts: {
   return { rows: (data ?? []) as Row[], total: count ?? 0 };
 }
 
-export async function saveRow(client: SupabaseClient, key: ResourceKey, id: string | null, values: Record<string, unknown>): Promise<SaveResult> {
+export async function saveRow(actor: Actor, key: ResourceKey, id: string | null, values: Record<string, unknown>): Promise<SaveResult> {
   const res = getResource(key);
   if (!id && !res.canCreate) return { ok: false, message: "New entries cannot be added here." };
+  if (!canWrite(actor, key, id ? "update" : "create")) return { ok: false, message: "Only an admin can change this." };
   const row: Record<string, unknown> = {};
   try {
     for (const field of res.fields) {
@@ -123,7 +149,7 @@ export async function saveRow(client: SupabaseClient, key: ResourceKey, id: stri
   if (key === "branches" && typeof row["whatsapp"] === "string") row["whatsapp"] = normalizeKenyanPhone(row["whatsapp"]) ?? row["whatsapp"].replace(/\D/g, "");
   if (key === "blog" && !row["published_at"] && !id) row["published_at"] = new Date().toISOString();
 
-  const query = id ? client.from(res.table).update(row).eq("id", id).select("id") : client.from(res.table).insert(row).select("id");
+  const query = id ? db().from(res.table).update(row).eq("id", id).select("*") : db().from(res.table).insert(row).select("*");
   const { data, error } = await query;
   if (error) {
     if (error.code === "23505") return { ok: false, message: "Another entry already uses that name or code." };
@@ -132,25 +158,28 @@ export async function saveRow(client: SupabaseClient, key: ResourceKey, id: stri
     console.error(`Save ${res.table} failed`, error);
     return { ok: false, message: "We could not save this. Please try again." };
   }
-  const saved = (data as { id: string }[] | null)?.[0];
-  if (!saved) return { ok: false, message: "Only an admin can change this." };
+  const saved = (data as (Record<string, unknown> & { id: string })[] | null)?.[0];
+  if (!saved) return { ok: false, message: "That entry no longer exists." };
+  await audit(actor, res.table, id ? "update" : "insert", saved.id, summaryOf(saved));
   return { ok: true, id: saved.id };
 }
 
-export async function deleteRow(client: SupabaseClient, key: ResourceKey, id: string): Promise<{ ok: boolean; message: string }> {
+export async function deleteRow(actor: Actor, key: ResourceKey, id: string): Promise<{ ok: boolean; message: string }> {
   const res = getResource(key);
   if (!res.canDelete) return { ok: false, message: "Entries here cannot be deleted." };
-  const { data, error } = await client.from(res.table).delete().eq("id", id).select("id");
+  if (!canWrite(actor, key, "delete")) return { ok: false, message: "Only an admin can delete this." };
+  const { data, error } = await db().from(res.table).delete().eq("id", id).select("*");
   if (error?.code === "23503") return { ok: false, message: "This is used by orders or appointments. Hide it instead of deleting it." };
-  if (error || !data?.length) return { ok: false, message: "Only an admin can delete this." };
+  if (error || !data?.length) return { ok: false, message: "We could not delete this." };
+  await audit(actor, res.table, "delete", id, summaryOf(data[0] as Record<string, unknown>));
   return { ok: true, message: "Deleted." };
 }
 
 const ORDER_STATUSES = ["placed", "confirmed", "processing", "ready", "dispatched", "completed", "cancelled"];
 const PAYMENT_STATUSES = ["unpaid", "pending", "paid", "failed", "refunded"];
 
-export async function listOrders(client: SupabaseClient, page: number, status?: string) {
-  let query = client.from("orders")
+export async function listOrders(actor: Actor, page: number, status?: string) {
+  let query = db().from("orders")
     .select("*, branch:branches(name), items:order_items(name, variant_name, unit_price, quantity), events:order_events(status, note, created_at), payments(method, amount, status, mpesa_receipt, phone, created_at)", { count: "exact" });
   if (status && ORDER_STATUSES.includes(status)) query = query.eq("status", status);
   const { data, count, error } = await query.order("created_at", { ascending: false }).range((page - 1) * 25, page * 25 - 1);
@@ -158,8 +187,8 @@ export async function listOrders(client: SupabaseClient, page: number, status?: 
   return { rows: (data ?? []) as Row[], total: count ?? 0 };
 }
 
-export async function updateOrder(client: SupabaseClient, id: string, change: { status?: string | undefined; payment_status?: string | undefined; delivery_fee?: number | undefined; note?: string | undefined }) {
-  const { data: order } = await client.from("orders").select("id, status, subtotal, discount").eq("id", id).maybeSingle();
+export async function updateOrder(actor: Actor, id: string, change: { status?: string | undefined; payment_status?: string | undefined; delivery_fee?: number | undefined; note?: string | undefined }) {
+  const { data: order } = await db().from("orders").select("id, order_number, status, subtotal, discount").eq("id", id).maybeSingle();
   if (!order) return { ok: false, message: "Order not found." };
   const patch: Record<string, unknown> = {};
   if (change.status && ORDER_STATUSES.includes(change.status)) patch["status"] = change.status;
@@ -169,18 +198,19 @@ export async function updateOrder(client: SupabaseClient, id: string, change: { 
     patch["total"] = order.subtotal - order.discount + change.delivery_fee;
   }
   if (Object.keys(patch).length === 0) return { ok: false, message: "Nothing to change." };
-  const { error } = await client.from("orders").update(patch).eq("id", id);
+  const { error } = await db().from("orders").update(patch).eq("id", id);
   if (error) return { ok: false, message: "We could not update the order." };
+  await audit(actor, "orders", "update", id, `${order.order_number}: ${Object.entries(patch).map(([k, v]) => `${k} ${String(v)}`).join(", ")}`);
   if (patch["status"] && patch["status"] !== order.status) {
-    await client.from("order_events").insert({ order_id: id, status: patch["status"], note: change.note?.trim() || null });
+    await db().from("order_events").insert({ order_id: id, status: patch["status"], note: change.note?.trim() || null });
     // Cancelling returns the items to stock; un-cancelling is not offered.
     if (patch["status"] === "cancelled" && order.status !== "cancelled") await db().rpc("restock_order", { _order_id: id });
   }
   return { ok: true, message: "Order updated." };
 }
 
-export async function loadOverview(client: SupabaseClient) {
-  const { data, error } = await client.rpc("admin_overview");
+export async function loadOverview(actor: Actor) {
+  const { data, error } = await db().rpc("admin_overview");
   if (error) {
     console.error("Overview failed", error);
     throw new Error("Could not load the overview");
@@ -213,46 +243,50 @@ export async function uploadMedia(file: File): Promise<{ ok: true; url: string }
   return { ok: true, url: `/api/public/media/${path}` };
 }
 
-export async function loadTeam(client: SupabaseClient) {
-  const { data: roles } = await client.from("user_roles").select("id, user_id, role, created_at").in("role", ["admin", "staff"]).order("created_at");
+export async function loadTeam(actor: Actor) {
+  const { data: roles } = await db().from("user_roles").select("id, user_id, role, created_at").in("role", ["admin", "staff"]).order("created_at");
   const ids = [...new Set(((roles ?? []) as { user_id: string }[]).map((r) => r.user_id))];
-  const { data: profiles } = ids.length ? await client.from("profiles").select("user_id, display_name, email").in("user_id", ids) : { data: [] };
+  const { data: profiles } = ids.length ? await db().from("profiles").select("user_id, display_name, email").in("user_id", ids) : { data: [] };
   return ((roles ?? []) as { id: string; user_id: string; role: string; created_at: string }[]).map((r) => {
     const p = ((profiles ?? []) as { user_id: string; display_name: string | null; email: string | null }[]).find((x) => x.user_id === r.user_id);
     return { ...r, name: p?.display_name ?? null, email: p?.email ?? null };
   });
 }
 
-export async function revokeRole(client: SupabaseClient, roleId: string, callerId: string) {
-  const { data: row } = await client.from("user_roles").select("id, user_id, role").eq("id", roleId).maybeSingle();
+export async function revokeRole(actor: Actor, roleId: string) {
+  const { data: row } = await db().from("user_roles").select("id, user_id, role").eq("id", roleId).maybeSingle();
   if (!row) return { ok: false, message: "Role not found." };
-  if (row.user_id === callerId && row.role === "admin") return { ok: false, message: "You cannot remove your own admin access." };
-  const { error } = await client.from("user_roles").delete().eq("id", roleId);
-  return error ? { ok: false, message: "We could not remove that access." } : { ok: true, message: "Access removed." };
+  if (row.user_id === actor.userId && row.role === "admin") return { ok: false, message: "You cannot remove your own admin access." };
+  const { error } = await db().from("user_roles").delete().eq("id", roleId);
+  if (error) return { ok: false, message: "We could not remove that access." };
+  await audit(actor, "user_roles", "delete", roleId, `${row.role} access removed`);
+  return { ok: true, message: "Access removed." };
 }
 
-export async function removeSamples(client: SupabaseClient) {
-  const { data, error } = await client.from("products").delete().eq("is_sample", true).select("id");
+export async function removeSamples(actor: Actor) {
+  const { data, error } = await db().from("products").delete().eq("is_sample", true).select("id");
   if (error) {
     // Samples that appear in orders cannot be deleted; hide them instead.
-    const hidden = await client.from("products").update({ is_active: false }).eq("is_sample", true).select("id");
+    const hidden = await db().from("products").update({ is_active: false }).eq("is_sample", true).select("id");
     return { ok: !hidden.error, message: hidden.error ? "We could not remove the samples." : `${hidden.data?.length ?? 0} sample items hidden from the shop.` };
   }
+  await audit(actor, "products", "delete", null, `${data?.length ?? 0} sample products removed`);
   return { ok: true, message: `${data?.length ?? 0} sample items removed.` };
 }
 
-export async function saveSettings(client: SupabaseClient, v: Record<string, unknown>) {
+export async function saveSettings(actor: Actor, v: Record<string, unknown>) {
   const text = (k: string, max = 300) => { const s = String(v[k] ?? "").trim(); return s ? s.slice(0, max) : null; };
   const num = (k: string) => { if (v[k] === "" || v[k] === null || v[k] === undefined) return null; const n = Number(v[k]); return Number.isFinite(n) && n >= 0 ? Math.round(n) : null; };
   const url = (k: string) => { const s = text(k); return s && /^https:\/\/[^\s"'<>]+$/.test(s) ? s : null; };
   const whatsapp = text("whatsapp");
-  const { data, error } = await client.from("site_settings").update({
+  const { data, error } = await db().from("site_settings").update({
     phone: text("phone", 30), whatsapp: whatsapp ? (normalizeKenyanPhone(whatsapp) ?? whatsapp.replace(/\D/g, "")) : null, email: text("email", 255),
     announcement: text("announcement", 200), delivery_fee_nairobi: num("delivery_fee_nairobi"), delivery_fee_thika: num("delivery_fee_thika"),
     delivery_fee_other: num("delivery_fee_other"), free_delivery_threshold: num("free_delivery_threshold"),
     appointment_cutoff_hours: num("appointment_cutoff_hours") ?? 2, facebook_url: url("facebook_url"), instagram_url: url("instagram_url"),
     tiktok_url: url("tiktok_url"), youtube_url: url("youtube_url"), updated_at: new Date().toISOString(),
   }).eq("id", 1).select("id");
-  if (error || !data?.length) return { ok: false, message: "Only an admin can change the settings." };
+  if (error || !data?.length) return { ok: false, message: "We could not save the settings." };
+  await audit(actor, "site_settings", "update", "1", "Website settings");
   return { ok: true, message: "Settings saved." };
 }

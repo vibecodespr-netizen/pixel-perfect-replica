@@ -1,10 +1,36 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { getRequest } from "@tanstack/react-start/server";
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
-/** Service-role client for trusted server code. Callers must enforce access themselves. */
+let client: SupabaseClient | undefined;
+
+/**
+ * Trusted server-side client for the owner's own Supabase project (secrets: project_id, secret_key).
+ * It bypasses row-level security, so every caller must enforce access itself.
+ */
 export function db(): SupabaseClient {
-  return supabaseAdmin as unknown as SupabaseClient;
+  if (client) return client;
+  const projectId = process.env["project_id"]?.trim();
+  const secretKey = process.env["secret_key"]?.trim();
+  if (!projectId || !secretKey) throw new Error("The Supabase secrets project_id and secret_key are not set.");
+  const url = projectId.startsWith("http") ? projectId.replace(/\/+$/, "") : `https://${projectId}.supabase.co`;
+  // New-style secret keys are sent as the apikey header only, never as a bearer token.
+  const opaque = secretKey.startsWith("sb_secret_");
+  const keyFetch: typeof fetch = (input, init) => {
+    const headers = new Headers(typeof Request !== "undefined" && input instanceof Request ? input.headers : undefined);
+    if (init?.headers) new Headers(init.headers).forEach((value, key) => headers.set(key, value));
+    if (opaque && headers.get("Authorization") === `Bearer ${secretKey}`) headers.delete("Authorization");
+    headers.set("apikey", secretKey);
+    return fetch(input, { ...init, headers });
+  };
+  client = createClient(url, secretKey, { global: { fetch: keyFetch }, auth: { persistSession: false, autoRefreshToken: false } });
+  return client;
+}
+
+/** The signed-in user's id; throws when nobody is signed in. */
+export async function requireUserId(): Promise<string> {
+  const id = await optionalUserId();
+  if (!id) throw new Error("Unauthorized");
+  return id;
 }
 
 /** The signed-in user's id, or null for a guest. Never throws. */

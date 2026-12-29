@@ -1,7 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireUser } from "./auth-middleware";
 import { addReview, loadAccount, saveProfile, toggleWishlist, wishlistIds, wishlistProducts } from "./account.server";
 import {
   deleteRow, listOrders, listRows, loadOverview, loadTeam, prescriptionFileUrl, removeSamples, requireStaff, revokeRole,
@@ -9,29 +8,28 @@ import {
 } from "./admin.server";
 import { isResourceKey, type ResourceKey } from "./admin-resources";
 
-const asClient = (c: unknown) => c as SupabaseClient;
 const resource = z.string().refine(isResourceKey, "Unknown list").transform((v) => v as ResourceKey);
 
 // ----- Customer account (each call is keyed on the signed-in user's id) -----
-export const getAccount = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).handler(({ context }) => loadAccount(context.userId));
-export const updateProfile = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+export const getAccount = createServerFn({ method: "GET" }).middleware([requireUser]).handler(({ context }) => loadAccount(context.userId));
+export const updateProfile = createServerFn({ method: "POST" }).middleware([requireUser])
   .inputValidator((d) => z.object({ display_name: z.string().trim().max(100), phone: z.string().trim().max(20) }).parse(d))
   .handler(({ data, context }) => saveProfile(context.userId, data.display_name, data.phone));
-export const getWishlistIds = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).handler(({ context }) => wishlistIds(context.userId));
-export const getWishlistProducts = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).handler(({ context }) => wishlistProducts(context.userId));
-export const toggleWishlistFn = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+export const getWishlistIds = createServerFn({ method: "GET" }).middleware([requireUser]).handler(({ context }) => wishlistIds(context.userId));
+export const getWishlistProducts = createServerFn({ method: "GET" }).middleware([requireUser]).handler(({ context }) => wishlistProducts(context.userId));
+export const toggleWishlistFn = createServerFn({ method: "POST" }).middleware([requireUser])
   .inputValidator((d) => z.object({ productId: z.string().uuid() }).parse(d))
   .handler(({ data, context }) => toggleWishlist(context.userId, data.productId));
-export const createReview = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+export const createReview = createServerFn({ method: "POST" }).middleware([requireUser])
   .inputValidator((d) => z.object({ productId: z.string().uuid(), rating: z.number().int().min(1).max(5), body: z.string().trim().min(10, "Write at least a sentence").max(1000) }).parse(d))
   .handler(({ data, context }) => addReview(context.userId, data.productId, data.rating, data.body));
 
 // ----- Back office (every call checks the caller's role first; data rules also apply to their own access) -----
-export const getOverview = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
-  await requireStaff(asClient(context.supabase));
-  return loadOverview(asClient(context.supabase));
+export const getOverview = createServerFn({ method: "GET" }).middleware([requireUser]).handler(async ({ context }) => {
+  const actor = await requireStaff(context.userId);
+  return loadOverview(actor);
 });
-export const adminList = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth])
+export const adminList = createServerFn({ method: "GET" }).middleware([requireUser])
   .inputValidator((d) =>
     z.object({
       resource, page: z.number().int().min(1).max(10_000).default(1), pageSize: z.number().int().min(1).max(500).default(25),
@@ -39,28 +37,28 @@ export const adminList = createServerFn({ method: "GET" }).middleware([requireSu
     }).parse(d),
   )
   .handler(async ({ data, context }) => {
-    await requireStaff(asClient(context.supabase));
-    return listRows(asClient(context.supabase), data.resource, { page: data.page, pageSize: data.pageSize, filter: data.filter, search: data.search });
+    const actor = await requireStaff(context.userId);
+    return listRows(actor, data.resource, { page: data.page, pageSize: data.pageSize, filter: data.filter, search: data.search });
   });
-export const adminSave = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+export const adminSave = createServerFn({ method: "POST" }).middleware([requireUser])
   .inputValidator((d) => z.object({ resource, id: z.string().uuid().nullable(), values: z.record(z.string(), z.unknown()) }).parse(d))
   .handler(async ({ data, context }) => {
-    await requireStaff(asClient(context.supabase));
-    return saveRow(asClient(context.supabase), data.resource, data.id, data.values);
+    const actor = await requireStaff(context.userId);
+    return saveRow(actor, data.resource, data.id, data.values);
   });
-export const adminDelete = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+export const adminDelete = createServerFn({ method: "POST" }).middleware([requireUser])
   .inputValidator((d) => z.object({ resource, id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    await requireStaff(asClient(context.supabase));
-    return deleteRow(asClient(context.supabase), data.resource, data.id);
+    const actor = await requireStaff(context.userId);
+    return deleteRow(actor, data.resource, data.id);
   });
-export const adminOrders = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth])
+export const adminOrders = createServerFn({ method: "GET" }).middleware([requireUser])
   .inputValidator((d) => z.object({ page: z.number().int().min(1).default(1), status: z.string().max(20).optional() }).parse(d))
   .handler(async ({ data, context }) => {
-    await requireStaff(asClient(context.supabase));
-    return listOrders(asClient(context.supabase), data.page, data.status);
+    const actor = await requireStaff(context.userId);
+    return listOrders(actor, data.page, data.status);
   });
-export const adminUpdateOrder = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+export const adminUpdateOrder = createServerFn({ method: "POST" }).middleware([requireUser])
   .inputValidator((d) =>
     z.object({
       id: z.string().uuid(), status: z.string().max(20).optional(), payment_status: z.string().max(20).optional(),
@@ -68,16 +66,16 @@ export const adminUpdateOrder = createServerFn({ method: "POST" }).middleware([r
     }).parse(d),
   )
   .handler(async ({ data, context }) => {
-    await requireStaff(asClient(context.supabase));
-    return updateOrder(asClient(context.supabase), data.id, data);
+    const actor = await requireStaff(context.userId);
+    return updateOrder(actor, data.id, data);
   });
-export const adminPrescriptionUrl = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+export const adminPrescriptionUrl = createServerFn({ method: "POST" }).middleware([requireUser])
   .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    await requireStaff(asClient(context.supabase));
+    await requireStaff(context.userId);
     return { url: await prescriptionFileUrl(data.id) };
   });
-export const adminUpload = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+export const adminUpload = createServerFn({ method: "POST" }).middleware([requireUser])
   .inputValidator((d) => {
     if (!(d instanceof FormData)) throw new Error("Invalid form");
     const file = d.get("file");
@@ -85,26 +83,26 @@ export const adminUpload = createServerFn({ method: "POST" }).middleware([requir
     return { file };
   })
   .handler(async ({ data, context }) => {
-    await requireStaff(asClient(context.supabase), true);
+    await requireStaff(context.userId, true);
     return uploadMedia(data.file);
   });
-export const adminTeam = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
-  await requireStaff(asClient(context.supabase), true);
-  return loadTeam(asClient(context.supabase));
+export const adminTeam = createServerFn({ method: "GET" }).middleware([requireUser]).handler(async ({ context }) => {
+  const actor = await requireStaff(context.userId, true);
+  return loadTeam(actor);
 });
-export const adminRevoke = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+export const adminRevoke = createServerFn({ method: "POST" }).middleware([requireUser])
   .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    await requireStaff(asClient(context.supabase), true);
-    return revokeRole(asClient(context.supabase), data.id, context.userId);
+    const actor = await requireStaff(context.userId, true);
+    return revokeRole(actor, data.id);
   });
-export const adminRemoveSamples = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
-  await requireStaff(asClient(context.supabase), true);
-  return removeSamples(asClient(context.supabase));
+export const adminRemoveSamples = createServerFn({ method: "POST" }).middleware([requireUser]).handler(async ({ context }) => {
+  const actor = await requireStaff(context.userId, true);
+  return removeSamples(actor);
 });
-export const adminSaveSettings = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+export const adminSaveSettings = createServerFn({ method: "POST" }).middleware([requireUser])
   .inputValidator((d) => z.object({ values: z.record(z.string(), z.unknown()) }).parse(d))
   .handler(async ({ data, context }) => {
-    await requireStaff(asClient(context.supabase), true);
-    return saveSettings(asClient(context.supabase), data.values);
+    const actor = await requireStaff(context.userId, true);
+    return saveSettings(actor, data.values);
   });

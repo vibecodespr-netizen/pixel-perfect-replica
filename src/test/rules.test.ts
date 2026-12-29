@@ -82,3 +82,18 @@ describe("frame finder", () => {
     expect(result[0]?.reasons.join(" ")).toMatch(/round faces/);
   });
 });
+
+describe("back-office permissions", () => {
+  it("lets staff edit stock and handle requests, but keeps catalogue, settings and colours to admins", async () => {
+    const { canWrite } = await import("@/lib/admin.server");
+    const staff = { userId: "s", isAdmin: false };
+    expect(canWrite(staff, "inventory", "update")).toBe(true);
+    expect(canWrite(staff, "appointments", "update")).toBe(true);
+    expect(canWrite(staff, "inventory", "create")).toBe(false);
+    expect(canWrite(staff, "inventory", "delete")).toBe(false);
+    expect(canWrite(staff, "products", "update")).toBe(false);
+    expect(canWrite(staff, "branches", "update")).toBe(false);
+    expect(canWrite(staff, "invitations", "create")).toBe(false);
+    expect(canWrite({ userId: "a", isAdmin: true }, "products", "delete")).toBe(true);
+  });
+});
