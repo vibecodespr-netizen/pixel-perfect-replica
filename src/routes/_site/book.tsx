@@ -57,6 +57,9 @@ function Book() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<string | null>(null);
 
+  const selectedBranch = branches.find((b) => b.id === branchId);
+  const hoursUnconfirmed = !!selectedBranch && !selectedBranch.hours_confirmed;
+
   const profile = account.data?.profile;
   useEffect(() => {
     if (!profile) return;
@@ -80,8 +83,9 @@ function Book() {
     e.preventDefault();
     const next: Record<string, string> = {};
     if (!branchId) next["branch"] = "Choose a branch.";
+    if (hoursUnconfirmed) next["time"] = "Online booking is not open for this branch yet.";
     if (!serviceId) next["service"] = "Choose a service.";
-    if (!date || !time) next["time"] = "Choose a date and time.";
+    if (!hoursUnconfirmed && (!date || !time)) next["time"] = "Choose a date and time.";
     if (name.trim().length < 2) next["name"] = "Enter your full name.";
     if (!normalizeKenyanPhone(phone)) next["phone"] = "Enter a Kenyan mobile number, for example 0712 345 678.";
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) next["email"] = "Enter a valid email address.";
@@ -120,7 +124,8 @@ function Book() {
           {errors["service"] && <p role="alert" className="mt-2 text-sm text-destructive">{errors["service"]}</p>}
         </Step>
         <Step n={3} title="Date & time">
-          {branchId && serviceId ? <SlotPicker branchId={branchId} serviceId={serviceId} date={date} time={time} onChange={(d, t) => { setDate(d); setTime(t); }} /> : <p className="text-sm text-muted-foreground">Choose a branch and a service first.</p>}
+          {hoursUnconfirmed ? <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">Online appointment times for {selectedBranch?.name} will appear once the branch&apos;s opening hours are confirmed. Please call or WhatsApp us to book.</p>
+            : branchId && serviceId ? <SlotPicker branchId={branchId} serviceId={serviceId} date={date} time={time} onChange={(d, t) => { setDate(d); setTime(t); }} /> : <p className="text-sm text-muted-foreground">Choose a branch and a service first.</p>}
           {errors["time"] && <p role="alert" className="mt-2 text-sm text-destructive">{errors["time"]}</p>}
         </Step>
         <Step n={4} title="Your details">
@@ -131,7 +136,7 @@ function Book() {
             <div className="sm:col-span-2"><Field id="bk-notes" label="Anything we should know?" optional><Textarea id="bk-notes" rows={3} maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field></div>
           </div>
           {failure && <div className="mt-5"><FormMessage>{failure}</FormMessage></div>}
-          <Button type="submit" size="lg" className="mt-6 h-12 rounded-full px-8" disabled={mutation.isPending}>{mutation.isPending ? "Booking…" : "Confirm booking"}</Button>
+          <Button type="submit" size="lg" className="mt-6 h-12 rounded-full px-8" disabled={mutation.isPending || hoursUnconfirmed}>{mutation.isPending ? "Booking…" : "Confirm booking"}</Button>
           <p className="mt-3 text-sm text-muted-foreground">You can reschedule or cancel online up to {settings.appointment_cutoff_hours} hours before your visit.</p>
         </Step>
       </form>

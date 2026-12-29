@@ -85,7 +85,7 @@ describe("frame finder", () => {
 
 describe("back-office permissions", () => {
   it("lets staff edit stock and handle requests, but keeps catalogue, settings and colours to admins", async () => {
-    const { canWrite } = await import("@/lib/admin.server");
+    const { canWrite } = await import("@/lib/permissions");
     const staff = { userId: "s", isAdmin: false };
     expect(canWrite(staff, "inventory", "update")).toBe(true);
     expect(canWrite(staff, "appointments", "update")).toBe(true);

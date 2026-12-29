@@ -120,6 +120,6 @@ export async function loadBlogPosts(): Promise<BlogPost[]> {
 }
 export async function loadBlogPost(slug: string): Promise<BlogPost | null> {
   const { data } = await db().from("blog_posts").select("id, slug, title, excerpt, body, cover_image, author, published_at")
-    .eq("slug", slug).eq("is_active", true).maybeSingle();
+    .eq("slug", slug).eq("is_active", true).lte("published_at", new Date().toISOString()).maybeSingle();
   return data ?? null;
 }

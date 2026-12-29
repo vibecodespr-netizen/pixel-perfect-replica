@@ -8,7 +8,7 @@ async function slotContext(branchId: string, serviceId: string, date: string, ex
   const dayStart = toInstant(date, "00:00").toISOString();
   const dayEnd = new Date(toInstant(date, "00:00").getTime() + 86_400_000).toISOString();
   const [branch, service, staff, closure, busy] = await Promise.all([
-    db().from("branches").select("id, name, hours").eq("id", branchId).eq("is_active", true).maybeSingle(),
+    db().from("branches").select("id, name, hours, hours_confirmed").eq("id", branchId).eq("is_active", true).maybeSingle(),
     db().from("services").select("id, name, duration_minutes").eq("id", serviceId).eq("is_active", true).maybeSingle(),
     db().from("staff_members").select("working_days").eq("branch_id", branchId).eq("is_active", true),
     db().from("branch_closures").select("id").eq("branch_id", branchId).eq("closed_on", date).limit(1),
@@ -19,7 +19,7 @@ async function slotContext(branchId: string, serviceId: string, date: string, ex
   // With no staff set up yet the branch takes one visit at a time; otherwise one per staff member on duty.
   const capacity = team.length === 0 ? 1 : team.filter((s) => s.working_days.includes(dayKeyOf(date))).length;
   return {
-    branch: branch.data as { id: string; name: string; hours: BranchHours },
+    branch: branch.data as { id: string; name: string; hours: BranchHours; hours_confirmed: boolean },
     service: service.data as { id: string; name: string; duration_minutes: number },
     capacity, closed: (closure.data ?? []).length > 0 || capacity === 0,
     busy: ((busy.data ?? []) as { id: string; starts_at: string; ends_at: string }[]).filter((b) => b.id !== excludeId),
@@ -33,7 +33,7 @@ export async function loadAvailability(branchId: string, serviceId: string, date
     excludeId = data?.id;
   }
   const ctx = await slotContext(branchId, serviceId, date, excludeId);
-  if (!ctx) return [];
+  if (!ctx || !ctx.branch.hours_confirmed) return [];
   return availableSlots({ hours: ctx.branch.hours, date, duration: ctx.service.duration_minutes, busy: ctx.busy, capacity: ctx.capacity, now: new Date(), closed: ctx.closed });
 }
 
@@ -48,6 +48,7 @@ export async function bookAppointment(input: BookInput): Promise<BookResult> {
   if (!phone) return { ok: false, message: "Enter a valid Kenyan mobile number, for example 0712 345 678." };
   const ctx = await slotContext(input.branch_id, input.service_id, input.date);
   if (!ctx) return { ok: false, message: "Choose a branch and service." };
+  if (!ctx.branch.hours_confirmed) return { ok: false, message: "Online booking is not open for this branch yet. Please call or WhatsApp us." };
   const open = availableSlots({ hours: ctx.branch.hours, date: input.date, duration: ctx.service.duration_minutes, busy: ctx.busy, capacity: ctx.capacity, now: new Date(), closed: ctx.closed });
   if (!open.includes(input.time)) return { ok: false, message: "That time has just been taken. Please pick another slot." };
   const start = toInstant(input.date, input.time);
@@ -116,6 +117,7 @@ export async function rescheduleAppointment(reference: string, token: string, da
   if (!canModifyAppointment(a.starts_at, a.status, new Date(), hours)) return { ok: false, message: `Appointments can be changed up to ${hours} hours before the visit. Please call or WhatsApp us.` };
   const ctx = await slotContext(a.branch_id, a.service_id, date, a.id);
   if (!ctx) return { ok: false, message: "That branch or service is no longer available." };
+  if (!ctx.branch.hours_confirmed) return { ok: false, message: "Online rescheduling is not open for this branch yet. Please call or WhatsApp us." };
   const open = availableSlots({ hours: ctx.branch.hours, date, duration: ctx.service.duration_minutes, busy: ctx.busy, capacity: ctx.capacity, now: new Date(), closed: ctx.closed });
   if (!open.includes(time)) return { ok: false, message: "That time is not available. Please pick another slot." };
   const start = toInstant(date, time);

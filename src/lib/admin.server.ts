@@ -1,11 +1,12 @@
 import { db, isUuid } from "./db.server";
 import { DAYS, getResource, type Field, type ResourceKey } from "./admin-resources";
 import { normalizeKenyanPhone, slugify } from "./format";
+import { ADMIN_READ, canWrite, type Actor, type Me, type Role } from "./permissions";
 
-export type Role = "admin" | "staff";
+export { canWrite, type Actor, type Me, type Role };
+
 export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 export type Row = Record<string, JsonValue>;
-export interface Me { roles: Role[]; isAdmin: boolean; isStaff: boolean }
 
 export async function loadRoles(userId: string): Promise<Me> {
   const { data } = await db().from("user_roles").select("role").eq("user_id", userId);
@@ -13,23 +14,11 @@ export async function loadRoles(userId: string): Promise<Me> {
   return { roles, isAdmin: roles.includes("admin"), isStaff: roles.length > 0 };
 }
 
-/** Who is acting in the back office: resolved on the server from the sign-in session and the roles table. */
-export interface Actor { userId: string; isAdmin: boolean }
-
 /** Refuses anyone who is not staff (or not an admin, when `needAdmin`). Never trusts a role sent by the browser. */
 export async function requireStaff(userId: string, needAdmin = false): Promise<Actor> {
   const me = await loadRoles(userId);
   if (!me.isStaff || (needAdmin && !me.isAdmin)) throw new Error("Forbidden");
   return { userId, isAdmin: me.isAdmin };
-}
-
-/** Lists only admins may read. */
-const ADMIN_READ: ResourceKey[] = ["invitations", "audit"];
-/** May this person add or delete entries here? Staff may only edit stock, not add or remove colours. */
-export function canWrite(actor: Actor, key: ResourceKey, action: "create" | "update" | "delete"): boolean {
-  if (actor.isAdmin) return true;
-  if (getResource(key).adminOnly) return false;
-  return !(key === "inventory" && action !== "update");
 }
 
 async function audit(actor: Actor, table: string, action: string, recordId: string | null, summary: string | null): Promise<void> {
@@ -188,8 +177,11 @@ export async function listOrders(actor: Actor, page: number, status?: string) {
 }
 
 export async function updateOrder(actor: Actor, id: string, change: { status?: string | undefined; payment_status?: string | undefined; delivery_fee?: number | undefined; note?: string | undefined }) {
-  const { data: order } = await db().from("orders").select("id, order_number, status, subtotal, discount").eq("id", id).maybeSingle();
+  const { data: order } = await db().from("orders").select("id, order_number, status, payment_status, subtotal, discount").eq("id", id).maybeSingle();
   if (!order) return { ok: false, message: "Order not found." };
+  if (order.status === "cancelled" && change.status && change.status !== "cancelled") {
+    return { ok: false, message: "Cancelled orders are final." };
+  }
   const patch: Record<string, unknown> = {};
   if (change.status && ORDER_STATUSES.includes(change.status)) patch["status"] = change.status;
   if (change.payment_status && PAYMENT_STATUSES.includes(change.payment_status)) patch["payment_status"] = change.payment_status;
@@ -204,7 +196,14 @@ export async function updateOrder(actor: Actor, id: string, change: { status?: s
   if (patch["status"] && patch["status"] !== order.status) {
     await db().from("order_events").insert({ order_id: id, status: patch["status"], note: change.note?.trim() || null });
     // Cancelling returns the items to stock; un-cancelling is not offered.
-    if (patch["status"] === "cancelled" && order.status !== "cancelled") await db().rpc("restock_order", { _order_id: id });
+    if (patch["status"] === "cancelled" && order.status !== "cancelled") {
+      const { error: restockError } = await db().rpc("restock_order", { _order_id: id });
+      if (restockError) console.error("Restock order failed", restockError);
+    }
+  } else if (patch["payment_status"] && patch["payment_status"] !== order.payment_status) {
+    await db().from("order_events").insert({ order_id: id, status: order.status, note: `Payment marked ${patch["payment_status"]}${change.note?.trim() ? ` — ${change.note.trim()}` : ""}` });
+  } else if (change.note?.trim()) {
+    await db().from("order_events").insert({ order_id: id, status: order.status, note: change.note.trim() });
   }
   return { ok: true, message: "Order updated." };
 }

@@ -9,7 +9,9 @@ export interface Field {
 }
 export interface Resource {
   table: string; title: string; singular: string; description: string; fields: Field[];
-  canCreate: boolean; canDelete: boolean; orderBy: string; ascending?: boolean; labelKey: string; adminOnly: boolean;
+  canCreate: boolean; canDelete: boolean; orderBy: string; ascending?: boolean; labelKey: string;
+  /** Column used when another table points at this resource (defaults to "id"). */
+  idKey?: string; adminOnly: boolean;
 }
 
 const SHAPES = ["round", "oval", "rectangle", "square", "cat-eye", "aviator", "wayfarer", "geometric"] as const;
@@ -216,7 +218,7 @@ export const RESOURCES = {
     ],
   },
   customers: {
-    table: "profiles", title: "Customers", singular: "customer", labelKey: "display_name", adminOnly: false,
+    table: "profiles", title: "Customers", singular: "customer", labelKey: "display_name", idKey: "user_id", adminOnly: false,
     description: "People who have signed in to the website.", canCreate: false, canDelete: false, orderBy: "created_at",
     fields: [
       { key: "display_name", label: "Name", type: "text", readOnly: true, list: true },

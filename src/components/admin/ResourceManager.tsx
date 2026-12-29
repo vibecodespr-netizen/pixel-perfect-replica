@@ -14,8 +14,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import { useAccount } from "@/hooks/use-site";
 import { DAYS, getResource, type Field, type ResourceKey } from "@/lib/admin-resources";
 import { formatDateTime, formatKES, titleCase } from "@/lib/format";
+import { canAction } from "@/lib/permissions";
 import { adminDelete, adminList, adminSave, adminUpload } from "@/lib/private.functions";
 
 type Row = Record<string, unknown>;
@@ -31,7 +33,8 @@ export function useRefLabels(key: ResourceKey | undefined) {
     queryFn: () => list({ data: { resource: key ?? "categories", pageSize: 500 } }),
   });
   const labelKey = key ? getResource(key).labelKey : "name";
-  const options = ((query.data?.rows ?? []) as Row[]).map((r) => ({ id: String(r["id"]), label: String(r[labelKey] ?? r["email"] ?? r["id"]) }));
+  const idKey = key ? (getResource(key).idKey ?? "id") : "id";
+  const options = ((query.data?.rows ?? []) as Row[]).map((r) => ({ id: String(r[idKey] ?? r["id"]), label: String(r[labelKey] ?? r["email"] ?? r[idKey] ?? r["id"]) }));
   return { options, label: (id: unknown) => options.find((o) => o.id === id)?.label ?? (id ? "—" : "") };
 }
 
@@ -165,6 +168,7 @@ export function ResourceManager({ resourceKey, filter, fixed, rowActions, compac
   rowActions?: ((row: Row) => ReactNode) | undefined; compact?: boolean | undefined;
 }) {
   const res = getResource(resourceKey);
+  const isAdmin = useAccount().data?.me?.isAdmin ?? false;
   const queryClient = useQueryClient();
   const list = useServerFn(adminList);
   const save = useServerFn(adminSave);
@@ -209,7 +213,7 @@ export function ResourceManager({ resourceKey, filter, fixed, rowActions, compac
           <Input id={`search-${resourceKey}`} placeholder={`Search ${res.title.toLowerCase()}…`} value={search} onChange={(e) => setSearch(e.target.value)} className="w-56" maxLength={60} />
           <Button type="submit" variant="outline" size="icon" aria-label="Search"><Search className="size-4" /></Button>
         </form>
-        {res.canCreate && <Button onClick={openNew}><Plus className="size-4" /> Add {res.singular}</Button>}
+        {res.canCreate && canAction(isAdmin, resourceKey, "create") && <Button onClick={openNew}><Plus className="size-4" /> Add {res.singular}</Button>}
       </div>
 
       <div className="mt-4 overflow-x-auto rounded-xl border bg-card">
@@ -226,7 +230,7 @@ export function ResourceManager({ resourceKey, filter, fixed, rowActions, compac
                     <div className="flex justify-end gap-1">
                       {rowActions?.(row)}
                       <Button variant="ghost" size="icon" aria-label={editable ? "Edit" : "View"} onClick={() => { setError(null); setEditing({ id: String(row["id"]), values: { ...row } }); }}><Pencil className="size-4" /></Button>
-                      {res.canDelete && <Button variant="ghost" size="icon" aria-label="Delete" onClick={() => setDeleting(row)}><Trash2 className="size-4 text-destructive" /></Button>}
+                      {res.canDelete && canAction(isAdmin, resourceKey, "delete") && <Button variant="ghost" size="icon" aria-label="Delete" onClick={() => setDeleting(row)}><Trash2 className="size-4 text-destructive" /></Button>}
                     </div>
                   </TableCell>
                 </TableRow>

@@ -153,14 +153,26 @@ export async function recordMpesaCallback(body: unknown): Promise<void> {
   if (!requestId) return;
   const { data: payment } = await db().from("payments").select("id, order_id, status, amount").eq("mpesa_checkout_request_id", requestId).maybeSingle();
   if (!payment || payment.status === "paid") return;
+  const { data: order } = await db().from("orders").select("status").eq("id", payment.order_id).maybeSingle();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const items: any[] = cb.CallbackMetadata?.Item ?? [];
   const receipt = items.find((i) => i.Name === "MpesaReceiptNumber")?.Value ?? null;
   const paidAmount = Number(items.find((i) => i.Name === "Amount")?.Value ?? 0);
   const paid = Number(cb.ResultCode) === 0 && paidAmount >= payment.amount;
+  const cancelled = order?.status === "cancelled";
   await db().from("payments").update({
-    status: paid ? "paid" : "failed", mpesa_receipt: receipt, result_desc: String(cb.ResultDesc ?? "").slice(0, 300), raw: cb, updated_at: new Date().toISOString(),
+    status: paid ? "paid" : "failed", mpesa_receipt: receipt,
+    result_desc: (cancelled && paid ? "Order cancelled before payment — refund required. " : "") + String(cb.ResultDesc ?? "").slice(0, 250),
+    raw: cb, updated_at: new Date().toISOString(),
   }).eq("id", payment.id);
+  // A cancelled order has already had its stock returned, so a late successful payment must not re-open it.
+  if (cancelled) {
+    if (paid) {
+      await db().from("order_events").insert({ order_id: payment.order_id, status: "cancelled", note: `Late M-Pesa payment received (${receipt ?? "no receipt"}) after cancellation — refund required.` });
+      await tellOwner("Refund needed: late M-Pesa payment", `KES ${paidAmount} (${receipt ?? "no receipt"}) arrived after an order was cancelled. Please refund the customer.`, `mpesa-late-${payment.id}`);
+    }
+    return;
+  }
   await db().from("orders").update({ payment_status: paid ? "paid" : "failed", ...(paid ? { status: "confirmed" } : {}) }).eq("id", payment.order_id);
   if (paid) await db().from("order_events").insert({ order_id: payment.order_id, status: "confirmed", note: `M-Pesa payment received (${receipt ?? "no receipt"})` });
 }

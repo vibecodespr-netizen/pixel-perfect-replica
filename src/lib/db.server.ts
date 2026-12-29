@@ -4,13 +4,14 @@ import { getRequest } from "@tanstack/react-start/server";
 let client: SupabaseClient | undefined;
 
 /**
- * Trusted server-side client for the owner's own Supabase project (secrets: project_id, secret_key).
+ * Trusted server-side client for the owner's own Supabase project (secrets: project_id, secret_key;
+ * also accepts the standard Supabase variable names SUPABASE_PROJECT_ID / SUPABASE_SERVICE_ROLE_KEY).
  * It bypasses row-level security, so every caller must enforce access itself.
  */
 export function db(): SupabaseClient {
   if (client) return client;
-  const projectId = process.env["project_id"]?.trim();
-  const secretKey = process.env["secret_key"]?.trim();
+  const projectId = (process.env["project_id"] || process.env["SUPABASE_PROJECT_ID"])?.trim();
+  const secretKey = (process.env["secret_key"] || process.env["SUPABASE_SERVICE_ROLE_KEY"])?.trim();
   if (!projectId || !secretKey) throw new Error("The Supabase secrets project_id and secret_key are not set.");
   const url = projectId.startsWith("http") ? projectId.replace(/\/+$/, "") : `https://${projectId}.supabase.co`;
   // New-style secret keys are sent as the apikey header only, never as a bearer token.
