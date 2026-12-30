@@ -10,13 +10,16 @@ import { Label } from "@/components/ui/label";
 import { formatDateTime, formatKES, titleCase } from "@/lib/format";
 import { getCheckoutConfig, getOrder, payWithMpesa } from "@/lib/public.functions";
 import { compact, flag, str } from "@/lib/search";
+import { safePublicQuery } from "@/lib/site-fallback";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_site/order/$orderNumber")({
   validateSearch: (s: Record<string, unknown>) => compact({ token: str(s, "token"), new: flag(s, "new") }),
   loaderDeps: ({ search }) => ({ token: search.token }),
   loader: async ({ params, deps }) => {
-    const order = deps.token ? await getOrder({ data: { orderNumber: params.orderNumber, token: deps.token } }) : null;
+    const order = deps.token
+      ? await safePublicQuery(() => getOrder({ data: { orderNumber: params.orderNumber, token: deps.token } }), null)
+      : null;
     if (!order) throw notFound();
     return order;
   },

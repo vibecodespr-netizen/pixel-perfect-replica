@@ -174,11 +174,16 @@ function FooterColumn({ title, children }: { title: string; children: ReactNode 
 }
 
 export function SiteShell({ children }: { children: ReactNode }) {
-  const { settings } = useSite();
+  const { settings, siteUnavailable } = useSite();
   const wa = whatsappLink(settings.whatsapp, "Hello DEW OPTICALS, I have a question.");
   return (
     <div className="flex min-h-screen flex-col">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground">Skip to content</a>
+      {siteUnavailable && (
+        <p role="status" className="bg-muted px-4 py-2 text-center text-sm text-foreground">
+          Some store information is temporarily unavailable. Call or WhatsApp us and we will help.
+        </p>
+      )}
       {settings.announcement && <p className="bg-secondary px-4 py-2 text-center text-sm font-medium text-secondary-foreground">{settings.announcement}</p>}
       <Header />
       <main id="main" className="flex-1">{children}</main>

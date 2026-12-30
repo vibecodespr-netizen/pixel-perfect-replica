@@ -11,12 +11,15 @@ import { useSite } from "@/hooks/use-site";
 import { formatDateTime, titleCase } from "@/lib/format";
 import { cancelAppointmentFn, getAppointment, moveAppointment } from "@/lib/public.functions";
 import { compact, flag, str } from "@/lib/search";
+import { safePublicQuery } from "@/lib/site-fallback";
 
 export const Route = createFileRoute("/_site/appointment/$reference")({
   validateSearch: (s: Record<string, unknown>) => compact({ token: str(s, "token"), new: flag(s, "new") }),
   loaderDeps: ({ search }) => ({ token: search.token }),
   loader: async ({ params, deps }) => {
-    const appointment = deps.token ? await getAppointment({ data: { reference: params.reference, token: deps.token } }) : null;
+    const appointment = deps.token
+      ? await safePublicQuery(() => getAppointment({ data: { reference: params.reference, token: deps.token } }), null)
+      : null;
     if (!appointment) throw notFound();
     return appointment;
   },

@@ -12,12 +12,22 @@ const getClientSessionFn = createServerFn({ method: "GET" }).handler(async () =>
   return request ? lovable.auth.getClientSession({ request }) : null;
 });
 
+let reportedFailure = false;
+
 // The root route's beforeLoad reads the session with this. A failed read falls
 // back to signed out, so public pages still render and guards still redirect.
+// The server logs the failure once, without serializing config or secrets.
 export async function loadSession(): Promise<ClientSession | null> {
   try {
     return await getClientSessionFn();
-  } catch {
+  } catch (error) {
+    if (!reportedFailure) {
+      reportedFailure = true;
+      console.error(
+        "Auth session unavailable; treating visitors as signed out. Check LOVABLE_AUTH_* server configuration.",
+        error instanceof Error ? error.name : "unknown error",
+      );
+    }
     return null;
   }
 }

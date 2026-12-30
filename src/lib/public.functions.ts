@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { loadBlogPost, loadBlogPosts, loadCartLines, loadProduct, loadProducts, loadSiteData } from "./catalog.server";
+import { safeSiteData } from "./site-fallback";
 import { checkPromo, findOrderToken, loadOrder, placeOrder, retryMpesa } from "./shop.server";
 import { bookAppointment, cancelAppointment, loadAppointment, loadAvailability, rescheduleAppointment } from "./booking.server";
 import { saveContact, savePrescription } from "./forms.server";
@@ -10,7 +11,7 @@ const short = (max: number) => z.string().trim().max(max);
 const name = z.string().trim().min(2, "Enter your name").max(100);
 const optionalEmail = z.union([z.literal(""), z.string().trim().email("Enter a valid email").max(255)]).optional();
 
-export const getSiteData = createServerFn({ method: "GET" }).handler(() => loadSiteData());
+export const getSiteData = createServerFn({ method: "GET" }).handler(() => safeSiteData(loadSiteData));
 
 export const getProducts = createServerFn({ method: "GET" })
   .inputValidator((d) =>

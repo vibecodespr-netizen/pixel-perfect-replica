@@ -11,11 +11,12 @@ import { Slider } from "@/components/ui/slider";
 import { formatKES } from "@/lib/format";
 import { getProducts } from "@/lib/public.functions";
 import { compact, str } from "@/lib/search";
+import { safePublicQuery } from "@/lib/site-fallback";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_site/try-on")({
   validateSearch: (s: Record<string, unknown>) => compact({ frame: str(s, "frame") }),
-  loader: () => getProducts({ data: { pageSize: 200 } }),
+  loader: () => safePublicQuery(() => getProducts({ data: { pageSize: 200 } }), { products: [], total: 0, page: 1, pageSize: 200 }),
   head: () => ({
     meta: [
       { title: "Virtual Try-On — See Frames on Your Face | DEW OPTICALS" },

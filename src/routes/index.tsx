@@ -10,10 +10,14 @@ import { Button } from "@/components/ui/button";
 import { useSite } from "@/hooks/use-site";
 import { formatDate } from "@/lib/format";
 import { getBlogPosts, getProducts } from "@/lib/public.functions";
+import { safePublicQuery } from "@/lib/site-fallback";
 
 export const Route = createFileRoute("/")({
   loader: async () => {
-    const [featured, posts] = await Promise.all([getProducts({ data: { featured: true, pageSize: 4 } }), getBlogPosts()]);
+    const [featured, posts] = await Promise.all([
+      safePublicQuery(() => getProducts({ data: { featured: true, pageSize: 4 } }), { products: [], total: 0, page: 1, pageSize: 4 }),
+      safePublicQuery(() => getBlogPosts(), []),
+    ]);
     return { featured: featured.products, posts: posts.slice(0, 3) };
   },
   head: () => ({

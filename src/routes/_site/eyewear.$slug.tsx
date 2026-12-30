@@ -14,11 +14,12 @@ import { cart } from "@/lib/cart";
 import { formatDate, formatKES, titleCase } from "@/lib/format";
 import { createReview } from "@/lib/private.functions";
 import { getProduct } from "@/lib/public.functions";
+import { safePublicQuery } from "@/lib/site-fallback";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_site/eyewear/$slug")({
   loader: async ({ params }) => {
-    const data = await getProduct({ data: { slug: params.slug } });
+    const data = await safePublicQuery(() => getProduct({ data: { slug: params.slug } }), null);
     if (!data) throw notFound();
     return data;
   },

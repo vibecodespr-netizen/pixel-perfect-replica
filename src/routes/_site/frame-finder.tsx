@@ -9,10 +9,11 @@ import { Progress } from "@/components/ui/progress";
 import { FACE_SHAPES, FACE_TO_FRAMES, STYLES, USES, recommendFrames, type FaceShape, type StyleId, type UseId } from "@/lib/frame-finder";
 import { formatKES, titleCase } from "@/lib/format";
 import { getProducts } from "@/lib/public.functions";
+import { safePublicQuery } from "@/lib/site-fallback";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_site/frame-finder")({
-  loader: () => getProducts({ data: { pageSize: 200 } }),
+  loader: () => safePublicQuery(() => getProducts({ data: { pageSize: 200 } }), { products: [], total: 0, page: 1, pageSize: 200 }),
   head: () => ({
     meta: [
       { title: "Frame Finder — Glasses for Your Face Shape | DEW OPTICALS" },

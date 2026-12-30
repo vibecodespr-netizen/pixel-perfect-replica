@@ -6,10 +6,11 @@ import { AdviceNote } from "@/components/site/SiteShell";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
 import { getBlogPost } from "@/lib/public.functions";
+import { safePublicQuery } from "@/lib/site-fallback";
 
 export const Route = createFileRoute("/_site/blog/$slug")({
   loader: async ({ params }) => {
-    const post = await getBlogPost({ data: { slug: params.slug } });
+    const post = await safePublicQuery(() => getBlogPost({ data: { slug: params.slug } }), null);
     if (!post) throw notFound();
     return post;
   },

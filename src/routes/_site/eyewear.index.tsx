@@ -14,6 +14,7 @@ import { useSite } from "@/hooks/use-site";
 import { FRAME_SHAPES } from "@/lib/frame-finder";
 import { titleCase } from "@/lib/format";
 import { getProducts } from "@/lib/public.functions";
+import { safePublicQuery } from "@/lib/site-fallback";
 import { compact, flag, num, str } from "@/lib/search";
 
 const SORTS = [["featured", "Featured"], ["price-asc", "Price: low to high"], ["price-desc", "Price: high to low"], ["name", "Name A–Z"]] as const;
@@ -27,7 +28,11 @@ export const Route = createFileRoute("/_site/eyewear/")({
       min: num(s, "min"), max: num(s, "max"), stock: flag(s, "stock"), sort: str(s, "sort"), page: num(s, "page"),
     }),
   loaderDeps: ({ search }) => search,
-  loader: ({ deps }) => getProducts({ data: { ...deps, page: Math.max(deps.page ?? 1, 1), pageSize: 12 } }),
+  loader: ({ deps }) =>
+    safePublicQuery(
+      () => getProducts({ data: { ...deps, page: Math.max(deps.page ?? 1, 1), pageSize: 12 } }),
+      { products: [], total: 0, page: Math.max(deps.page ?? 1, 1), pageSize: 12 },
+    ),
   head: () => ({
     meta: [
       { title: "Eyewear — Eyeglasses, Sunglasses & Contact Lenses | DEW OPTICALS" },

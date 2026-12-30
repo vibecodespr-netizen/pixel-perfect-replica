@@ -3,9 +3,10 @@ import { RouteError } from "@/components/site/Field";
 import { PageHeader } from "@/components/site/SiteShell";
 import { formatDate } from "@/lib/format";
 import { getBlogPosts } from "@/lib/public.functions";
+import { safePublicQuery } from "@/lib/site-fallback";
 
 export const Route = createFileRoute("/_site/blog/")({
-  loader: () => getBlogPosts(),
+  loader: () => safePublicQuery(() => getBlogPosts(), []),
   head: () => ({
     meta: [
       { title: "Eye Health Blog — Advice on Vision, Lenses & Frames | DEW OPTICALS" },

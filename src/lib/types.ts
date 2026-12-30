@@ -25,7 +25,7 @@ export interface Product {
 }
 export interface Review { id: string; author_name: string; rating: number; body: string; created_at: string }
 export interface BlogPost { id: string; slug: string; title: string; excerpt: string | null; body: string; cover_image: string | null; author: string | null; published_at: string }
-export interface SiteData { settings: SiteSettings; branches: Branch[]; categories: Category[]; services: Service[] }
+export interface SiteData { settings: SiteSettings; branches: Branch[]; categories: Category[]; services: Service[]; siteUnavailable?: boolean }
 
 export interface CartLine {
   variant_id: string; product_id: string; slug: string; name: string; variant_name: string; image: string | null;
