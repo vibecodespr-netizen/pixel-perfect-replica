@@ -99,11 +99,17 @@ function createSupabaseClient() {
     global: {
       fetch: createSupabaseFetch(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY),
     },
-    auth: {
-      storage: brokeredPreviewStorage(),
-      persistSession: true,
-      autoRefreshToken: true,
-    },
+    ...(useLovableAuth
+      ? {
+          accessToken: async () => cloudAccessToken(),
+        }
+      : {
+          auth: {
+            storage: brokeredPreviewStorage(),
+            persistSession: true,
+            autoRefreshToken: true,
+          },
+        }),
   });
   if (useLovableAuth) realtimeAuth?.attachLovableRealtimeAuth(client, SUPABASE_URL, realtimeAccessToken);
   return client;
