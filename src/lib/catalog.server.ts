@@ -13,27 +13,37 @@ function toProduct(row: any): Product {
 }
 
 export async function loadSiteData(): Promise<SiteData> {
-  const [settings, branches, categories, services] = await Promise.all([
-    db().from("site_settings").select("*").eq("id", 1).maybeSingle(),
-    db().from("branches").select("id, slug, name, town, address, phone, whatsapp, email, map_url, hours, hours_confirmed").eq("is_active", true).order("sort_order"),
-    db().from("categories").select("id, slug, name, description").eq("is_active", true).order("sort_order"),
-    db().from("services").select("id, slug, name, description, duration_minutes, price_kes").eq("is_active", true).order("sort_order"),
-  ]);
-  if (settings.error || branches.error || categories.error || services.error) {
-    console.error("Site data failed", settings.error ?? branches.error ?? categories.error ?? services.error);
-    throw new Error("Could not load the site");
+  try {
+    const [settings, branches, categories, services] = await Promise.all([
+      db().from("site_settings").select("*").eq("id", 1).maybeSingle(),
+      db().from("branches").select("id, slug, name, town, address, phone, whatsapp, email, map_url, hours, hours_confirmed").eq("is_active", true).order("sort_order"),
+      db().from("categories").select("id, slug, name, description").eq("is_active", true).order("sort_order"),
+      db().from("services").select("id, slug, name, description, duration_minutes, price_kes").eq("is_active", true).order("sort_order"),
+    ]);
+    const s = settings.data ?? {};
+    return {
+      settings: {
+        phone: s.phone ?? "254796409585", whatsapp: s.whatsapp ?? "https://wa.me/254796409585", email: s.email ?? "dewopticals@gmail.com", announcement: s.announcement ?? null,
+        delivery_fee_nairobi: s.delivery_fee_nairobi ?? null, delivery_fee_thika: s.delivery_fee_thika ?? null,
+        delivery_fee_other: s.delivery_fee_other ?? null, free_delivery_threshold: s.free_delivery_threshold ?? null,
+        appointment_cutoff_hours: s.appointment_cutoff_hours ?? 2, facebook_url: s.facebook_url ?? null,
+        instagram_url: s.instagram_url ?? null, tiktok_url: s.tiktok_url ?? null, youtube_url: s.youtube_url ?? null,
+      },
+      branches: branches.error ? [] : (branches.data ?? []),
+      categories: categories.error ? [] : (categories.data ?? []),
+      services: services.error ? [] : (services.data ?? []),
+    };
+  } catch (error) {
+    console.error("loadSiteData failed, returning safe fallback", error);
+    return {
+      settings: {
+        phone: "254796409585", whatsapp: "https://wa.me/254796409585", email: "dewopticals@gmail.com", announcement: null,
+        delivery_fee_nairobi: null, delivery_fee_thika: null, delivery_fee_other: null, free_delivery_threshold: null,
+        appointment_cutoff_hours: 2, facebook_url: null, instagram_url: null, tiktok_url: null, youtube_url: null,
+      },
+      branches: [], categories: [], services: [], siteUnavailable: true,
+    };
   }
-  const s = settings.data ?? {};
-  return {
-    settings: {
-      phone: s.phone ?? null, whatsapp: s.whatsapp ?? null, email: s.email ?? null, announcement: s.announcement ?? null,
-      delivery_fee_nairobi: s.delivery_fee_nairobi ?? null, delivery_fee_thika: s.delivery_fee_thika ?? null,
-      delivery_fee_other: s.delivery_fee_other ?? null, free_delivery_threshold: s.free_delivery_threshold ?? null,
-      appointment_cutoff_hours: s.appointment_cutoff_hours ?? 2, facebook_url: s.facebook_url ?? null,
-      instagram_url: s.instagram_url ?? null, tiktok_url: s.tiktok_url ?? null, youtube_url: s.youtube_url ?? null,
-    },
-    branches: branches.data ?? [], categories: categories.data ?? [], services: services.data ?? [],
-  };
 }
 
 export interface ProductFilters {

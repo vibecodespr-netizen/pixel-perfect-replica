@@ -10,10 +10,9 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
-import { AuthSessionProvider } from "@lovable.dev/lovable-auth-js";
 import { Toaster } from "@/components/ui/sonner";
 import { loadSession } from "@/integrations/auth/session";
-import { lovable } from "@/integrations/lovable-client";
+import { AuthSessionProvider } from "@/integrations/auth/auth-client";
 import { getSiteData } from "@/lib/public.functions";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -81,7 +80,6 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   headers: () => ({ "Cache-Control": "private, no-store" }),
   beforeLoad: async () => ({ session: await loadSession() }),
-  // Contact details, branches, categories and services are shared by every page.
   loader: () => getSiteData(),
   staleTime: 5 * 60_000,
   head: () => ({
@@ -140,8 +138,7 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthSessionProvider client={lovable.auth} session={session}>
-        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+      <AuthSessionProvider session={session}>
         <Outlet />
         <Toaster position="top-center" richColors />
       </AuthSessionProvider>

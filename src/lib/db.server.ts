@@ -37,11 +37,14 @@ export async function requireUserId(): Promise<string> {
 /** The signed-in user's id, or null for a guest. Never throws. */
 export async function optionalUserId(): Promise<string | null> {
   try {
-    const { lovable } = await import("@/integrations/lovable.server");
     const request = getRequest();
     if (!request) return null;
-    const session = await lovable.auth.getClientSession({ request });
-    return session?.user.id ?? null;
+    const authHeader = request.headers.get("authorization");
+    if (!authHeader?.startsWith("Bearer ")) return null;
+    const token = authHeader.slice(7);
+    const { data: { user }, error } = await db().auth.getUser(token);
+    if (error || !user) return null;
+    return user.id;
   } catch {
     return null;
   }
@@ -66,11 +69,28 @@ export function isUuid(value: string): boolean {
 /** Emails the project's owner about one customer request. Never throws. */
 export async function tellOwner(subject: string, text: string, key: string, replyTo?: string | null): Promise<void> {
   try {
-    const { notifyOwner } = await import("@lovable.dev/email-js");
-    await notifyOwner(
-      { subject, text, ...(replyTo ? { replyTo } : {}) },
-      { apiKey: process.env["LOVABLE_API_KEY"], idempotencyKey: key },
-    );
+    const resendKey = process.env["RESEND_API_KEY"]?.trim();
+    if (resendKey) {
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${resendKey}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          from: "Dew Opticals <orders@dewopticals.com>",
+          to: [process.env["OWNER_EMAIL"] ?? "dewopticals@gmail.com"],
+          subject,
+          text,
+          ...(replyTo ? { reply_to: replyTo } : {}),
+        }),
+      });
+      if (!res.ok) {
+        console.error("Resend owner notification failed", await res.text());
+      }
+    } else {
+      console.log(`[Owner Notification] Subject: ${subject}\n${text}`);
+    }
   } catch (error) {
     console.error("Owner notification failed", error);
   }
