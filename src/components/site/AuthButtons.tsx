@@ -1,4 +1,4 @@
-import { ManageAccountButton, SignInButton, SignOutButton, SignUpButton } from "@lovable.dev/lovable-auth-js";
+import { ManageAccountButton, SignInButton, SignOutButton, SignUpButton } from "@/integrations/auth/auth-client";
 import { Link, useRouter } from "@tanstack/react-router";
 import { LogOut, Settings, User } from "lucide-react";
 import { useState, type ReactNode } from "react";
