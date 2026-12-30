@@ -15,7 +15,9 @@ import { loadSession } from "@/integrations/auth/session";
 import { AuthSessionProvider } from "@/integrations/auth/auth-client";
 import { getSiteData } from "@/lib/public.functions";
 import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
+export function reportLovableError(_error: unknown, _context?: Record<string, unknown>) {
+  // no-op
+}
 
 function NotFoundComponent() {
   return (

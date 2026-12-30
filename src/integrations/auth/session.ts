@@ -42,8 +42,8 @@ const getClientSessionFn = createServerFn({ method: "GET" }).handler(async () =>
     }
   }
   if (!token) return null;
-  const url = String(process.env["SUPABASE_URL"] ?? "").trim();
-  const key = String(process.env["SUPABASE_PUBLISHABLE_KEY"] ?? process.env["secret_key"] ?? "").trim();
+  const url = String(process.env["SUPABASE_URL"] ?? "https://example.supabase.co").trim();
+  const key = String(process.env["SUPABASE_PUBLISHABLE_KEY"] ?? process.env["secret_key"] ?? "public-key").trim();
   if (!url || !key) return null;
   const tempClient = createClient(url, key, { auth: { persistSession: false } });
   const { data: { user }, error } = await tempClient.auth.getUser(token);

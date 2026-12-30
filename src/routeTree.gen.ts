@@ -35,7 +35,6 @@ import { Route as SiteBlogSlugRouteImport } from './routes/_site/blog.$slug'
 import { Route as SiteEyewearIndexRouteImport } from './routes/_site/eyewear.index'
 import { Route as SiteEyewearSlugRouteImport } from './routes/_site/eyewear.$slug'
 import { Route as SiteOrderOrderNumberRouteImport } from './routes/_site/order.$orderNumber'
-import { Route as ApiAuthSplatRouteImport } from './routes/api/auth.$'
 import { Route as ApiPublicMediaSplatRouteImport } from './routes/api/public/media.$'
 import { Route as ApiPublicMpesaCallbackTokenRouteImport } from './routes/api/public/mpesa/callback.$token'
 
@@ -169,11 +168,6 @@ const SiteOrderOrderNumberRoute = SiteOrderOrderNumberRouteImport.update({
   path: '/order/$orderNumber',
   getParentRoute: () => SiteRoute,
 } as any)
-const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
-  id: '/api/auth/$',
-  path: '/api/auth/$',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiPublicMediaSplatRoute = ApiPublicMediaSplatRouteImport.update({
   id: '/api/public/media/$',
   path: '/api/public/media/$',
@@ -210,7 +204,6 @@ export interface FileRoutesByFullPath {
   '/blog/$slug': typeof SiteBlogSlugRoute
   '/eyewear/$slug': typeof SiteEyewearSlugRoute
   '/order/$orderNumber': typeof SiteOrderOrderNumberRoute
-  '/api/auth/$': typeof ApiAuthSplatRoute
   '/blog/': typeof SiteBlogIndexRoute
   '/eyewear/': typeof SiteEyewearIndexRoute
   '/api/public/media/$': typeof ApiPublicMediaSplatRoute
@@ -239,7 +232,6 @@ export interface FileRoutesByTo {
   '/blog/$slug': typeof SiteBlogSlugRoute
   '/eyewear/$slug': typeof SiteEyewearSlugRoute
   '/order/$orderNumber': typeof SiteOrderOrderNumberRoute
-  '/api/auth/$': typeof ApiAuthSplatRoute
   '/blog': typeof SiteBlogIndexRoute
   '/eyewear': typeof SiteEyewearIndexRoute
   '/api/public/media/$': typeof ApiPublicMediaSplatRoute
@@ -271,7 +263,6 @@ export interface FileRoutesById {
   '/_site/blog/$slug': typeof SiteBlogSlugRoute
   '/_site/eyewear/$slug': typeof SiteEyewearSlugRoute
   '/_site/order/$orderNumber': typeof SiteOrderOrderNumberRoute
-  '/api/auth/$': typeof ApiAuthSplatRoute
   '/_site/blog/': typeof SiteBlogIndexRoute
   '/_site/eyewear/': typeof SiteEyewearIndexRoute
   '/api/public/media/$': typeof ApiPublicMediaSplatRoute
@@ -303,7 +294,6 @@ export interface FileRouteTypes {
     | '/blog/$slug'
     | '/eyewear/$slug'
     | '/order/$orderNumber'
-    | '/api/auth/$'
     | '/blog/'
     | '/eyewear/'
     | '/api/public/media/$'
@@ -332,7 +322,6 @@ export interface FileRouteTypes {
     | '/blog/$slug'
     | '/eyewear/$slug'
     | '/order/$orderNumber'
-    | '/api/auth/$'
     | '/blog'
     | '/eyewear'
     | '/api/public/media/$'
@@ -363,7 +352,6 @@ export interface FileRouteTypes {
     | '/_site/blog/$slug'
     | '/_site/eyewear/$slug'
     | '/_site/order/$orderNumber'
-    | '/api/auth/$'
     | '/_site/blog/'
     | '/_site/eyewear/'
     | '/api/public/media/$'
@@ -374,7 +362,6 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SiteRoute: typeof SiteRouteWithChildren
   AdminRoute: typeof AdminRouteWithChildren
-  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiPublicMediaSplatRoute: typeof ApiPublicMediaSplatRoute
   ApiPublicMpesaCallbackTokenRoute: typeof ApiPublicMpesaCallbackTokenRoute
 }
@@ -563,13 +550,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SiteOrderOrderNumberRouteImport
       parentRoute: typeof SiteRoute
     }
-    '/api/auth/$': {
-      id: '/api/auth/$'
-      path: '/api/auth/$'
-      fullPath: '/api/auth/$'
-      preLoaderRoute: typeof ApiAuthSplatRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/public/media/$': {
       id: '/api/public/media/$'
       path: '/api/public/media/$'
@@ -653,7 +633,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SiteRoute: SiteRouteWithChildren,
   AdminRoute: AdminRouteWithChildren,
-  ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiPublicMediaSplatRoute: ApiPublicMediaSplatRoute,
   ApiPublicMpesaCallbackTokenRoute: ApiPublicMpesaCallbackTokenRoute,
 }

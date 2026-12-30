@@ -9,6 +9,11 @@ import { useAccount, useSessionUser } from "@/hooks/use-site";
 import { RESOURCES, isResourceKey } from "@/lib/admin-resources";
 
 export const Route = createFileRoute("/admin")({
+  beforeLoad: ({ context }: { context: { session?: { user: { id: string } } | null } }) => {
+    if (!context.session) {
+      throw redirect({ to: "/sign-in", search: { next: "/admin" } });
+    }
+  },
   component: AdminLayout,
   head: () => ({ meta: [{ title: "Admin | DEW OPTICALS" }, { name: "robots", content: "noindex, nofollow" }] }),
 });

@@ -1,10 +1,10 @@
+import { useSession as useAuthSession } from "@/integrations/auth/auth-client";
+import type { SiteData } from "@/lib/types";
 import { getRouteApi } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { lovable } from "@/integrations/lovable-client";
 import { getAccount, getWishlistIds, toggleWishlistFn } from "@/lib/private.functions";
-import type { SiteData } from "@/lib/types";
 
 const root = getRouteApi("__root__");
 
@@ -14,7 +14,7 @@ export function useSite(): SiteData {
 }
 
 export function useSessionUser() {
-  const { data: session, isPending } = lovable.auth.useSession();
+  const { data: session, isPending } = useAuthSession();
   return { user: session?.user ?? null, isPending };
 }
 
