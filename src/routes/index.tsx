@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { useSite } from "@/hooks/use-site";
 import { formatDate } from "@/lib/format";
 import { getBlogPosts, getProducts } from "@/lib/public.functions";
+import { normalizeImageUrl, handleImageError } from "@/lib/image-normalizer";
 import { safePublicQuery } from "@/lib/site-fallback";
 
 export const Route = createFileRoute("/")({
@@ -70,7 +71,7 @@ function Index() {
           </div>
           <div className="relative mx-auto w-full max-w-md lg:max-w-none">
             <div className="aspect-[4/5] overflow-hidden rounded-[2rem] bg-muted">
-              <img src={hero.url} alt="Woman wearing round tortoiseshell eyeglasses" width={1120} height={1400} fetchPriority="high" className="size-full object-cover" />
+              <img src={normalizeImageUrl(hero.url)} onError={handleImageError} alt="Woman wearing round tortoiseshell eyeglasses" width={1120} height={1400} fetchPriority="high" className="size-full object-cover" />
             </div>
             <Link to="/frame-finder" className="absolute -bottom-5 left-4 flex items-center gap-3 rounded-2xl bg-pearl p-4 pr-5 text-navy shadow-soft transition-transform hover:-translate-y-0.5 sm:-left-6">
               <span className="grid size-11 place-items-center rounded-full bg-navy text-pearl"><Sparkles className="size-5" /></span>
@@ -115,7 +116,7 @@ function Index() {
       )}
 
       <section className="container-page grid items-center gap-12 py-16 md:py-24 lg:grid-cols-2">
-        <div className="overflow-hidden rounded-[2rem] bg-muted"><img src={exam.url} alt="Optometrist examining a patient's eyes" width={1400} height={1050} loading="lazy" className="aspect-[4/3] size-full object-cover" /></div>
+        <div className="overflow-hidden rounded-[2rem] bg-muted"><img src={normalizeImageUrl(exam.url)} onError={handleImageError} alt="Optometrist examining a patient's eyes" width={1400} height={1050} loading="lazy" className="aspect-[4/3] size-full object-cover" /></div>
         <div>
           <p className="eyebrow">Professional eye care</p>
           <h2 className="mt-3 text-3xl font-bold md:text-4xl">Care that starts with a proper examination</h2>
@@ -156,7 +157,7 @@ function Index() {
           <Button asChild size="lg" className="mt-8 rounded-full bg-pearl px-7 text-navy hover:bg-pearl/90"><Link to="/prescription">Upload prescription</Link></Button>
         </div>
         <div className="relative min-h-72 overflow-hidden rounded-[2rem] bg-muted">
-          <img src={lenses.url} alt="Two spectacle lenses with an anti-reflective coating" width={1400} height={1050} loading="lazy" className="absolute inset-0 size-full object-cover" />
+          <img src={normalizeImageUrl(lenses.url)} onError={handleImageError} alt="Two spectacle lenses with an anti-reflective coating" width={1400} height={1050} loading="lazy" className="absolute inset-0 size-full object-cover" />
           <div className="dark absolute inset-x-4 bottom-4 rounded-2xl bg-background/90 p-6 text-foreground backdrop-blur">
             <h2 className="text-xl font-semibold">Not sure which lenses you need?</h2>
             <Link to="/lens-guide" className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-primary">Compare lens types <ArrowRight className="size-4" /></Link>
@@ -182,7 +183,7 @@ function Index() {
               <Button asChild size="lg" variant="outline" className="rounded-full px-7"><Link to="/contact">Contact us</Link></Button>
             </div>
           </div>
-          <div className="overflow-hidden rounded-[2rem] bg-muted"><img src={boutique.url} alt="Customer trying on frames in an optical boutique" width={1400} height={1050} loading="lazy" className="aspect-[4/3] size-full object-cover" /></div>
+          <div className="overflow-hidden rounded-[2rem] bg-muted"><img src={normalizeImageUrl(boutique.url)} onError={handleImageError} alt="Customer trying on frames in an optical boutique" width={1400} height={1050} loading="lazy" className="aspect-[4/3] size-full object-cover" /></div>
         </div>
       </section>
 
@@ -195,7 +196,7 @@ function Index() {
           <div className="mt-10 grid gap-8 md:grid-cols-3">
             {posts.map((post) => (
               <Link key={post.id} to="/blog/$slug" params={{ slug: post.slug }} className="group">
-                <div className="aspect-[16/10] overflow-hidden rounded-2xl bg-muted">{post.cover_image && <img src={post.cover_image} alt="" loading="lazy" className="size-full object-cover transition-transform duration-700 group-hover:scale-105" />}</div>
+                <div className="aspect-[16/10] overflow-hidden rounded-2xl bg-muted"><img src={normalizeImageUrl(post.cover_image)} onError={handleImageError} alt="" loading="lazy" className="size-full object-cover transition-transform duration-700 group-hover:scale-105" /></div>
                 <p className="mt-4 text-sm text-muted-foreground">{formatDate(post.published_at)}</p>
                 <h3 className="mt-1 text-xl font-semibold group-hover:text-secondary">{post.title}</h3>
                 {post.excerpt && <p className="mt-2 text-sm text-muted-foreground">{post.excerpt}</p>}

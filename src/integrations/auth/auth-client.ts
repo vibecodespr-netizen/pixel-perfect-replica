@@ -60,10 +60,10 @@ export function useSession() {
           try {
             // 4. Profile & Staff Invite Hook: Upsert profile row and convert pending staff invitation
             await supabase.from("profiles").upsert({
-              id: u.id,
+              user_id: u.id,
               display_name: meta["full_name"] || meta["name"] || email.split("@")[0],
               updated_at: new Date().toISOString(),
-            }, { onConflict: "id" });
+            }, { onConflict: "user_id" });
 
             if (email) {
               const { data: invite } = await supabase

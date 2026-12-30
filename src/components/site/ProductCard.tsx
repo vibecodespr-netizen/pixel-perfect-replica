@@ -5,6 +5,7 @@ import { useWishlist } from "@/hooks/use-site";
 import { formatKES } from "@/lib/format";
 import type { Product } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { normalizeImageUrl, handleImageError } from "@/lib/image-normalizer";
 
 export function SampleBadge({ className }: { className?: string | undefined }) {
   return <span className={cn("rounded-full bg-warning px-2.5 py-0.5 text-[0.68rem] font-bold uppercase tracking-wider text-pearl", className)}>Sample</span>;
@@ -36,7 +37,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
       <Link to="/eyewear/$slug" params={{ slug: product.slug }} className="block">
         <div className="relative aspect-square overflow-hidden rounded-2xl bg-muted">
           {product.images[0] ? (
-            <img src={product.images[0]} alt={product.name} width={600} height={600} loading={priority ? "eager" : "lazy"} className="size-full object-cover transition-transform duration-700 group-hover:scale-105" />
+            <img src={normalizeImageUrl(product.images[0])} onError={handleImageError} alt={product.name} width={600} height={600} loading={priority ? "eager" : "lazy"} className="size-full object-cover transition-transform duration-700 group-hover:scale-105" />
           ) : (
             <div className="grid size-full place-items-center text-sm text-muted-foreground">Photo coming soon</div>
           )}

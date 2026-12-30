@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import React, { useEffect, useState, type ReactNode, type FormEvent } from "react";
-import type { ClientSession, ClientUser } from "./session";
+import type { ClientSession, ClientUser } from "@/integrations/auth/session";
 import { Link, useRouter } from "@tanstack/react-router";
 import { LogOut, Settings, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -67,10 +67,10 @@ export function useSession() {
         if (event === "SIGNED_IN") {
           try {
             await supabase.from("profiles").upsert({
-              id: u.id,
+              user_id: u.id,
               display_name: meta["full_name"] || meta["name"] || email.split("@")[0],
               updated_at: new Date().toISOString(),
-            }, { onConflict: "id" });
+            }, { onConflict: "user_id" });
 
             if (email) {
               const { data: invite } = await supabase

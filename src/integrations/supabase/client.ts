@@ -55,6 +55,7 @@ function createSupabaseClient() {
     auth: {
       persistSession: true,
       autoRefreshToken: true,
+      storage: typeof window !== 'undefined' ? window.localStorage : undefined,
     },
   });
   return client;
