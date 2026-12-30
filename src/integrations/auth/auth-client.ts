@@ -35,7 +35,7 @@ export function useSession() {
       setIsPending(false);
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_, s) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, s) => {
       if (s?.user) {
         const u = s.user;
         const meta = (u.user_metadata || {}) as Record<string, any>;
@@ -55,6 +55,34 @@ export function useSession() {
             access_token: s.access_token,
           },
         } as unknown as ClientSession);
+
+        if (event === "SIGNED_IN") {
+          try {
+            // 4. Profile & Staff Invite Hook: Upsert profile row and convert pending staff invitation
+            await supabase.from("profiles").upsert({
+              id: u.id,
+              display_name: meta["full_name"] || meta["name"] || email.split("@")[0],
+              updated_at: new Date().toISOString(),
+            }, { onConflict: "id" });
+
+            if (email) {
+              const { data: invite } = await supabase
+                .from("invitations")
+                .select("role")
+                .eq("email", email.toLowerCase())
+                .maybeSingle();
+
+              if (invite && (invite.role === "staff" || invite.role === "admin")) {
+                await supabase.from("user_roles").upsert({
+                  user_id: u.id,
+                  role: invite.role,
+                }, { onConflict: "user_id,role" });
+              }
+            }
+          } catch (err) {
+            console.error("Failed to process profile upsert or staff invite conversion on SIGNED_IN", err);
+          }
+        }
       } else {
         setSession(null);
       }

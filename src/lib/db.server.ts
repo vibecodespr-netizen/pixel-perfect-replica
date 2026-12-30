@@ -10,10 +10,17 @@ let client: SupabaseClient | undefined;
  */
 export function db(): SupabaseClient {
   if (client) return client;
-  const projectId = (process.env["project_id"] || process.env["SUPABASE_PROJECT_ID"])?.trim();
+  const supabaseUrl = (process.env["SUPABASE_URL"])?.trim();
+  const projectIdEnv = (process.env["project_id"] || process.env["SUPABASE_PROJECT_ID"])?.trim();
   const secretKey = (process.env["secret_key"] || process.env["SUPABASE_SERVICE_ROLE_KEY"])?.trim();
-  if (!projectId || !secretKey) throw new Error("The Supabase secrets project_id and secret_key are not set.");
-  const url = projectId.startsWith("http") ? projectId.replace(/\/+$/, "") : `https://${projectId}.supabase.co`;
+  
+  let url = projectIdEnv;
+  if (!url && supabaseUrl) {
+    url = supabaseUrl;
+  }
+  if (!url || !secretKey) throw new Error("The Supabase secrets project_id/SUPABASE_URL and secret_key/SUPABASE_SERVICE_ROLE_KEY are not set.");
+  
+  const finalUrl = url.startsWith("http") ? url.replace(/\/+$/, "") : `https://${url}.supabase.co`;
   // New-style secret keys are sent as the apikey header only, never as a bearer token.
   const opaque = secretKey.startsWith("sb_secret_");
   const keyFetch: typeof fetch = (input, init) => {
@@ -23,7 +30,7 @@ export function db(): SupabaseClient {
     headers.set("apikey", secretKey);
     return fetch(input, { ...init, headers });
   };
-  client = createClient(url, secretKey, { global: { fetch: keyFetch }, auth: { persistSession: false, autoRefreshToken: false } });
+  client = createClient(finalUrl, secretKey, { global: { fetch: keyFetch }, auth: { persistSession: false, autoRefreshToken: false } });
   return client;
 }
 
