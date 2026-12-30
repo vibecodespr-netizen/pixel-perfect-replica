@@ -167,11 +167,11 @@ export function SignInButton({ callbackURL = "/account", client, children }: { c
   );
 }
 
-export function SignUpButton(props: any) {
+export function SignUpButton(props: Parameters<typeof SignInButton>[0]) {
   return React.createElement(SignInButton, props);
 }
 
-export function SignOutButton({ onSignedOut, client, children }: { onSignedOut?: () => void; client?: any; children: ReactNode }) {
+export function SignOutButton({ onSignedOut, children }: { callbackURL?: string; onSignedOut?: () => void; onError?: (e: Error) => void; client?: any; children: ReactNode }) {
   const handleSignOut = async () => {
     await supabase.auth.signOut();
     if (onSignedOut) onSignedOut();
@@ -180,6 +180,6 @@ export function SignOutButton({ onSignedOut, client, children }: { onSignedOut?:
   return React.createElement("span", { onClick: handleSignOut, className: "inline-block cursor-pointer" }, children);
 }
 
-export function ManageAccountButton({ client, children }: { client?: any; children: ReactNode }) {
+export function ManageAccountButton({ children }: { locale?: string; onError?: (e: Error) => void; client?: any; children: ReactNode }) {
   return React.createElement("span", { className: "inline-block cursor-pointer" }, children);
 }
