@@ -84,11 +84,11 @@ export const authClient = {
   openAccount: () => ({} as any),
 };
 
-export function AuthSessionProvider({ children }: { client?: any; session: ClientSession | null; children: ReactNode }) {
+export function AuthSessionProvider({ client, session, children }: { client?: any; session?: ClientSession | null; children: ReactNode }) {
   return React.createElement(React.Fragment, null, children);
 }
 
-export function SignInButton({ callbackURL = "/account", children }: { callbackURL?: string; errorCallbackURL?: string; locale?: string; onSignedIn?: () => void; onError?: (e: Error) => void; children: ReactNode }) {
+export function SignInButton({ callbackURL = "/account", client, children }: { callbackURL?: string; errorCallbackURL?: string; locale?: string; client?: any; onSignedIn?: () => void; onError?: (e: Error) => void; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -171,7 +171,7 @@ export function SignUpButton(props: any) {
   return React.createElement(SignInButton, props);
 }
 
-export function SignOutButton({ onSignedOut, children }: { onSignedOut?: () => void; children: ReactNode }) {
+export function SignOutButton({ onSignedOut, client, children }: { onSignedOut?: () => void; client?: any; children: ReactNode }) {
   const handleSignOut = async () => {
     await supabase.auth.signOut();
     if (onSignedOut) onSignedOut();
@@ -180,6 +180,6 @@ export function SignOutButton({ onSignedOut, children }: { onSignedOut?: () => v
   return React.createElement("span", { onClick: handleSignOut, className: "inline-block cursor-pointer" }, children);
 }
 
-export function ManageAccountButton({ children }: { children: ReactNode }) {
+export function ManageAccountButton({ client, children }: { client?: any; children: ReactNode }) {
   return React.createElement("span", { className: "inline-block cursor-pointer" }, children);
 }
