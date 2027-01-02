@@ -54,11 +54,29 @@ function Nav({ isAdmin, onNavigate }: { isAdmin: boolean; onNavigate?: () => voi
 }
 
 function AdminLayout() {
-  const { user } = useSessionUser();
+  const { user, isPending } = useSessionUser();
   const account = useAccount();
   const [open, setOpen] = useState(false);
   const me = account.data?.me;
 
+  if (isPending) {
+    return <div className="grid min-h-screen place-items-center p-8"><Skeleton className="h-40 w-full max-w-md rounded-2xl" /></div>;
+  }
+  if (!user) {
+    return (
+      <div className="grid min-h-screen place-items-center p-8 text-center">
+        <div className="max-w-md">
+          <Logo className="justify-center" />
+          <h1 className="mt-8 text-2xl font-bold">Staff sign-in required</h1>
+          <p className="mt-3 text-muted-foreground">Sign in with your staff account to open the DEW OPTICALS admin area.</p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Button asChild><Link to="/sign-in" search={{ next: "/admin" }}>Sign in</Link></Button>
+            <Button asChild variant="outline"><Link to="/">Back to the website</Link></Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
   if (account.isLoading || (!account.data && !account.isError)) {
     return <div className="grid min-h-screen place-items-center p-8"><Skeleton className="h-40 w-full max-w-md rounded-2xl" /></div>;
   }
@@ -68,8 +86,11 @@ function AdminLayout() {
         <div className="max-w-md">
           <Logo className="justify-center" />
           <h1 className="mt-8 text-2xl font-bold">This area is for DEW OPTICALS staff</h1>
-          <p className="mt-3 text-muted-foreground">{account.isError ? "We could not check your access. Please refresh the page." : `You are signed in as ${user?.email ?? "a customer"}, which does not have staff access. Ask an admin to invite this email.`}</p>
-          <Button asChild className="mt-6"><Link to="/">Back to the website</Link></Button>
+          <p className="mt-3 text-muted-foreground">{account.isError ? "We could not check your access. Please refresh the page, or sign in again if your session expired." : `You are signed in as ${user?.email ?? "a customer"}, which does not have staff access. Ask an admin to invite this email.`}</p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Button asChild variant="outline"><Link to="/">Back to the website</Link></Button>
+            <Button asChild><Link to="/account">My account</Link></Button>
+          </div>
         </div>
       </div>
     );
