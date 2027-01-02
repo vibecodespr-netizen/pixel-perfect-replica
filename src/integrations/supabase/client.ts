@@ -86,18 +86,16 @@ function createSupabaseClient() {
   const SUPABASE_PUBLISHABLE_KEY = import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'] || process.env['SUPABASE_PUBLISHABLE_KEY'];
 
   if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
-    const missing = [
-      ...(!SUPABASE_URL ? ['SUPABASE_URL'] : []),
-      ...(!SUPABASE_PUBLISHABLE_KEY ? ['SUPABASE_PUBLISHABLE_KEY'] : []),
-    ];
-    const message = `Missing Supabase environment variable(s): ${missing.join(', ')}. Connect Supabase in Lovable Cloud.`;
-    console.error(`[Supabase] ${message}`);
-    throw new Error(message);
+    // Public pages must still render when auth is not configured. Requests will
+    // simply fail and be handled gracefully instead of crashing the whole site.
+    console.warn('[Supabase] Auth is not configured: VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY (or SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY) are missing.');
   }
+  const url = SUPABASE_URL || 'https://example.supabase.co';
+  const key = SUPABASE_PUBLISHABLE_KEY || 'public-key';
 
-  const client = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  const client = createClient<Database>(url, key, {
     global: {
-      fetch: createSupabaseFetch(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY),
+      fetch: createSupabaseFetch(url, key),
     },
     ...(useLovableAuth
       ? {
@@ -111,7 +109,7 @@ function createSupabaseClient() {
           },
         }),
   });
-  if (useLovableAuth) realtimeAuth?.attachLovableRealtimeAuth(client, SUPABASE_URL, realtimeAccessToken);
+  if (useLovableAuth) realtimeAuth?.attachLovableRealtimeAuth(client, url, realtimeAccessToken);
   return client;
 }
 
