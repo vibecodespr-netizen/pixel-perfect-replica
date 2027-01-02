@@ -1,4 +1,7 @@
-import { db } from "./db.server";
+import { publicDb } from "./db.server";
+import { canonicalSocialUrl, VERIFIED_CONTACT } from "./contact";
+import { normalizeImageUrl } from "./image-normalizer";
+import { whatsappLink } from "./format";
 import type { BlogPost, CartLine, Product, Review, SiteData, Variant } from "./types";
 
 const PRODUCT_SELECT =
@@ -9,41 +12,53 @@ function toProduct(row: any): Product {
   const variants: Variant[] = ((row.variants ?? []) as (Variant & { is_active: boolean })[])
     .filter((v) => v.is_active)
     .map(({ id, product_id, color_name, color_hex, stock }) => ({ id, product_id, color_name, color_hex, stock }));
-  return { ...row, category: row.category ?? null, variants } as Product;
+  return {
+    ...row,
+    images: Array.isArray(row.images) ? (row.images as string[]).map((src) => normalizeImageUrl(src)) : [],
+    category: row.category ?? null,
+    variants,
+  } as Product;
 }
 
 export async function loadSiteData(): Promise<SiteData> {
-  try {
-    const [settings, branches, categories, services] = await Promise.all([
-      db().from("site_settings").select("*").eq("id", 1).maybeSingle(),
-      db().from("branches").select("id, slug, name, town, address, phone, whatsapp, email, map_url, hours, hours_confirmed").eq("is_active", true).order("sort_order"),
-      db().from("categories").select("id, slug, name, description").eq("is_active", true).order("sort_order"),
-      db().from("services").select("id, slug, name, description, duration_minutes, price_kes").eq("is_active", true).order("sort_order"),
-    ]);
-    const s = settings.data ?? {};
-    return {
-      settings: {
-        phone: s.phone ?? "254796409585", whatsapp: s.whatsapp ?? "https://wa.me/254796409585", email: s.email ?? "dewopticals@gmail.com", announcement: s.announcement ?? null,
-        delivery_fee_nairobi: s.delivery_fee_nairobi ?? null, delivery_fee_thika: s.delivery_fee_thika ?? null,
-        delivery_fee_other: s.delivery_fee_other ?? null, free_delivery_threshold: s.free_delivery_threshold ?? null,
-        appointment_cutoff_hours: s.appointment_cutoff_hours ?? 2, facebook_url: s.facebook_url ?? null,
-        instagram_url: s.instagram_url ?? null, tiktok_url: s.tiktok_url ?? null, youtube_url: s.youtube_url ?? null,
-      },
-      branches: branches.error ? [] : (branches.data ?? []),
-      categories: categories.error ? [] : (categories.data ?? []),
-      services: services.error ? [] : (services.data ?? []),
-    };
-  } catch (error) {
-    console.error("loadSiteData failed, returning safe fallback", error);
-    return {
-      settings: {
-        phone: "254796409585", whatsapp: "https://wa.me/254796409585", email: "dewopticals@gmail.com", announcement: null,
-        delivery_fee_nairobi: null, delivery_fee_thika: null, delivery_fee_other: null, free_delivery_threshold: null,
-        appointment_cutoff_hours: 2, facebook_url: null, instagram_url: null, tiktok_url: null, youtube_url: null,
-      },
-      branches: [], categories: [], services: [], siteUnavailable: true,
-    };
-  }
+  // Each public collection degrades independently; a missing table or failed
+  // query yields an empty list rather than taking every page down. An error
+  // constructing the server client propagates to safeSiteData(), which serves
+  // the fully verified contact-only fallback.
+  const [settingsResult, branchesResult, categoriesResult, servicesResult] = await Promise.all([
+    publicDb().from("site_settings").select("*").eq("id", 1).maybeSingle(),
+    publicDb().from("branches").select("id, slug, name, town, address, phone, whatsapp, email, map_url, hours, hours_confirmed").eq("is_active", true).order("sort_order"),
+    publicDb().from("categories").select("id, slug, name, description").eq("is_active", true).order("sort_order"),
+    publicDb().from("services").select("id, slug, name, description, duration_minutes, price_kes").eq("is_active", true).order("sort_order"),
+  ]);
+
+  if (settingsResult.error) throw settingsResult.error;
+  const s = (settingsResult.data ?? {}) as Record<string, unknown>;
+  const str = (key: string): string | null => (typeof s[key] === "string" && s[key] ? (s[key] as string) : null);
+  const num = (key: string): number | null => (typeof s[key] === "number" ? (s[key] as number) : null);
+  const rawWhatsapp = str("whatsapp");
+
+  return {
+    settings: {
+      phone: str("phone") ?? VERIFIED_CONTACT.phone,
+      // Stored as digits or a full link; always expose a usable wa.me URL.
+      whatsapp: rawWhatsapp ? (whatsappLink(rawWhatsapp) ?? VERIFIED_CONTACT.whatsapp) : VERIFIED_CONTACT.whatsapp,
+      email: str("email") ?? VERIFIED_CONTACT.email,
+      announcement: str("announcement"),
+      delivery_fee_nairobi: num("delivery_fee_nairobi"),
+      delivery_fee_thika: num("delivery_fee_thika"),
+      delivery_fee_other: num("delivery_fee_other"),
+      free_delivery_threshold: num("free_delivery_threshold"),
+      appointment_cutoff_hours: num("appointment_cutoff_hours") ?? 2,
+      facebook_url: canonicalSocialUrl("facebook", str("facebook_url")),
+      instagram_url: str("instagram_url"),
+      tiktok_url: canonicalSocialUrl("tiktok", str("tiktok_url")),
+      youtube_url: canonicalSocialUrl("youtube", str("youtube_url")),
+    },
+    branches: branchesResult.error ? [] : (branchesResult.data ?? []),
+    categories: categoriesResult.error ? [] : (categoriesResult.data ?? []),
+    services: servicesResult.error ? [] : (servicesResult.data ?? []),
+  };
 }
 
 export interface ProductFilters {
@@ -57,9 +72,9 @@ export async function loadProducts(f: ProductFilters): Promise<ProductPage> {
   const pageSize = Math.min(Math.max(f.pageSize ?? 12, 1), 200);
   const page = Math.max(f.page ?? 1, 1);
   const select = f.stock ? PRODUCT_SELECT.replace("variants:product_variants(", "variants:product_variants!inner(") : PRODUCT_SELECT;
-  let query = db().from("products").select(select, { count: "exact" }).eq("is_active", true);
+  let query = publicDb().from("products").select(select, { count: "exact" }).eq("is_active", true);
   if (f.category) {
-    const { data: cat } = await db().from("categories").select("id").eq("slug", f.category).maybeSingle();
+    const { data: cat } = await publicDb().from("categories").select("id").eq("slug", f.category).maybeSingle();
     if (!cat) return { products: [], total: 0, page, pageSize };
     query = query.eq("category_id", cat.id);
   }
@@ -86,14 +101,14 @@ export async function loadProducts(f: ProductFilters): Promise<ProductPage> {
 }
 
 export async function loadProduct(slug: string): Promise<{ product: Product; reviews: Review[]; related: Product[] } | null> {
-  const { data, error } = await db().from("products").select(PRODUCT_SELECT).eq("slug", slug).eq("is_active", true).maybeSingle();
+  const { data, error } = await publicDb().from("products").select(PRODUCT_SELECT).eq("slug", slug).eq("is_active", true).maybeSingle();
   if (error) throw new Error("Could not load the product");
   if (!data) return null;
   const product = toProduct(data);
   const [reviews, related] = await Promise.all([
-    db().from("reviews").select("id, author_name, rating, body, created_at").eq("product_id", product.id).eq("status", "approved").order("created_at", { ascending: false }).limit(50),
+    publicDb().from("reviews").select("id, author_name, rating, body, created_at").eq("product_id", product.id).eq("status", "approved").order("created_at", { ascending: false }).limit(50),
     product.category_id
-      ? db().from("products").select(PRODUCT_SELECT).eq("is_active", true).eq("category_id", product.category_id).neq("id", product.id).limit(4)
+      ? publicDb().from("products").select(PRODUCT_SELECT).eq("is_active", true).eq("category_id", product.category_id).neq("id", product.id).limit(4)
       : Promise.resolve({ data: [] }),
   ]);
   return { product, reviews: reviews.data ?? [], related: (related.data ?? []).map(toProduct) };
@@ -101,13 +116,13 @@ export async function loadProduct(slug: string): Promise<{ product: Product; rev
 
 export async function loadProductsByIds(ids: string[]): Promise<Product[]> {
   if (ids.length === 0) return [];
-  const { data } = await db().from("products").select(PRODUCT_SELECT).in("id", ids).eq("is_active", true);
+  const { data } = await publicDb().from("products").select(PRODUCT_SELECT).in("id", ids).eq("is_active", true);
   return (data ?? []).map(toProduct);
 }
 
 export async function loadCartLines(variantIds: string[]): Promise<CartLine[]> {
   if (variantIds.length === 0) return [];
-  const { data, error } = await db()
+  const { data, error } = await publicDb()
     .from("product_variants")
     .select("id, color_name, stock, is_active, product:products(id, slug, name, price_kes, images, is_active, is_sample)")
     .in("id", variantIds);
@@ -117,19 +132,19 @@ export async function loadCartLines(variantIds: string[]): Promise<CartLine[]> {
     .filter((v) => v.is_active && v.product?.is_active)
     .map((v) => ({
       variant_id: v.id, product_id: v.product.id, slug: v.product.slug, name: v.product.name, variant_name: v.color_name,
-      image: v.product.images?.[0] ?? null, unit_price: v.product.price_kes, stock: v.stock, is_sample: v.product.is_sample,
+      image: normalizeImageUrl(v.product.images?.[0] ?? null), unit_price: v.product.price_kes, stock: v.stock, is_sample: v.product.is_sample,
     }));
 }
 
 export async function loadBlogPosts(): Promise<BlogPost[]> {
-  const { data, error } = await db().from("blog_posts")
+  const { data, error } = await publicDb().from("blog_posts")
     .select("id, slug, title, excerpt, body, cover_image, author, published_at")
     .eq("is_active", true).lte("published_at", new Date().toISOString()).order("published_at", { ascending: false }).limit(100);
   if (error) throw new Error("Could not load articles");
-  return data ?? [];
+  return ((data ?? []) as BlogPost[]).map((post) => ({ ...post, cover_image: post.cover_image ? normalizeImageUrl(post.cover_image) : post.cover_image }));
 }
 export async function loadBlogPost(slug: string): Promise<BlogPost | null> {
-  const { data } = await db().from("blog_posts").select("id, slug, title, excerpt, body, cover_image, author, published_at")
+  const { data } = await publicDb().from("blog_posts").select("id, slug, title, excerpt, body, cover_image, author, published_at")
     .eq("slug", slug).eq("is_active", true).lte("published_at", new Date().toISOString()).maybeSingle();
-  return data ?? null;
+  return data ? { ...(data as BlogPost), cover_image: data.cover_image ? normalizeImageUrl(data.cover_image) : data.cover_image } : null;
 }

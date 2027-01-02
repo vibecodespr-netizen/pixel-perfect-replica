@@ -15,6 +15,13 @@
       "when": 1798463191993,
       "tag": "0001_admin_overview",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798800000000,
+      "tag": "0002_sample_content_and_independence",
+      "breakpoints": true
     }
   ]
 }

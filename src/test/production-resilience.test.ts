@@ -1,54 +1,28 @@
 import { describe, expect, it, vi } from "vitest";
 import { Route as AdminRoute } from "@/routes/admin";
-import {
-  authSubPath,
-  isConfigurationErrorResponse,
-  isSessionProbe,
-  unauthenticatedProbeResponse,
-} from "@/lib/auth-route-resilience";
+import { readTokenFromCookie, requestAccessToken } from "@/lib/token-cookie";
 import { fallbackSiteData, safePublicQuery, safeSiteData } from "@/lib/site-fallback";
 
-describe("Auth route resilience", () => {
-  it("extracts the auth sub-path", () => {
-    expect(authSubPath("/api/auth/get-session")).toBe("get-session");
-    expect(authSubPath("/api/auth/access-token")).toBe("access-token");
-    expect(authSubPath("/api/auth/sign-in")).toBe("sign-in");
-    expect(authSubPath("/api/auth")).toBe("");
-    expect(authSubPath("/eyewear")).toBe("");
+describe("Independent session token reading", () => {
+  it("reads the app's own cookie and Supabase cookies", () => {
+    expect(readTokenFromCookie("sb-dew-auth-token=raw-jwt; other=1")).toBe("raw-jwt");
+    expect(readTokenFromCookie("sb-uahrjoafmwnrrjhrbfkt-auth-token=raw-jwt")).toBe("raw-jwt");
   });
 
-  it("treats only read-only GET probes as degradable", () => {
-    expect(isSessionProbe("GET", "get-session")).toBe(true);
-    expect(isSessionProbe("GET", "access-token")).toBe(true);
-    expect(isSessionProbe("POST", "access-token")).toBe(false);
-    expect(isSessionProbe("POST", "sign-in")).toBe(false);
-    expect(isSessionProbe("GET", "callback")).toBe(false);
+  it("handles base64 JSON and chunked cookies", () => {
+    const encoded = `base64-${btoa(JSON.stringify(["chunked-token"]))}`;
+    expect(readTokenFromCookie(`sb-dew-auth-token.0=${encoded.slice(0, 12)}; sb-dew-auth-token.1=${encoded.slice(12)}`)).toBe("chunked-token");
+    expect(readTokenFromCookie(`sb-dew-auth-token=${encodeURIComponent(JSON.stringify({ access_token: "json-token" }))}`)).toBe("json-token");
   });
 
-  it("recognises the SDK configuration error without exposing details", async () => {
-    const configError = new Response(JSON.stringify({ code: "configuration", message: "Sign-in isn't set up on this site." }), {
-      status: 500,
-      headers: { "content-type": "application/json" },
-    });
-    expect(await isConfigurationErrorResponse(configError)).toBe(true);
-    expect(await isConfigurationErrorResponse(new Response(JSON.stringify({ message: "Not Found" }), { status: 404 }))).toBe(false);
-    expect(await isConfigurationErrorResponse(new Response("error", { status: 500 }))).toBe(false);
-    expect(await isConfigurationErrorResponse(new Response(JSON.stringify({ code: "unauthenticated" }), { status: 401 }))).toBe(false);
-  });
-
-  it("returns an anonymous response with a clear unconfigured signal and no token", async () => {
-    const res = unauthenticatedProbeResponse(true);
-    expect(res.status).toBe(200);
-    expect(res.headers.get("cache-control")).toBe("private, no-store");
-    expect(res.headers.get("x-auth-status")).toBe("unconfigured");
-    const body = await res.json();
-    expect(body.data).toBeNull();
-    expect(body.warning).toContain("not configured");
-    expect(JSON.stringify(body)).not.toMatch(/access_token|secret|apikey|LOVABLE_AUTH_/i);
-
-    const anonymous = unauthenticatedProbeResponse(false);
-    expect(anonymous.headers.get("x-auth-status")).toBe("anonymous");
-    expect(await anonymous.json()).toEqual({ data: null });
+  it("prefers the Bearer header and ignores malformed cookies", () => {
+    expect(requestAccessToken(new Request("https://dewopticals.vercel.app/", {
+      headers: { authorization: "Bearer header-token", cookie: "sb-dew-auth-token=cookie-token" },
+    }))).toBe("header-token");
+    expect(requestAccessToken(new Request("https://dewopticals.vercel.app/", {
+      headers: { cookie: "sb-dew-auth-token=null" },
+    }))).toBeNull();
+    expect(requestAccessToken(null)).toBeNull();
   });
 });
 
@@ -71,16 +45,16 @@ describe("Public SSR resilience", () => {
     expect(site.services).toEqual([]);
   });
 
-  it("falls back without throwing when site data or a public query fails", async () => {
+  it("falls back without throwing or logging secret details when site data fails", async () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
     try {
       const site = await safeSiteData(async () => {
-        throw new Error("The Supabase secrets project_id and secret_key are not set.");
+        throw new Error("The Supabase secrets SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are not set.");
       });
       expect(site.siteUnavailable).toBe(true);
       expect(site.settings.phone).toBe("254796409585");
       expect(spy.mock.calls[0]?.[0]).toBe("Site data unavailable; serving contact-only fallback");
-      expect(JSON.stringify(spy.mock.calls)).not.toContain("project_id and secret_key");
+      expect(JSON.stringify(spy.mock.calls)).not.toContain("SUPABASE_SERVICE_ROLE_KEY");
 
       expect(await safePublicQuery(async () => {
         throw new Error("connect failed");
@@ -93,7 +67,6 @@ describe("Public SSR resilience", () => {
       spy.mockRestore();
     }
   });
-
 });
 
 describe("Protected route authorization", () => {

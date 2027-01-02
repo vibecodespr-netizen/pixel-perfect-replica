@@ -11,7 +11,7 @@ vi.mock("@tanstack/react-start", () => ({
     return builder;
   },
 }));
-vi.mock("@/lib/db.server", () => ({ db }));
+vi.mock("@/lib/db.server", () => ({ db, publicDb: db }));
 
 import { getSiteData } from "@/lib/public.functions";
 import type { SiteData } from "@/lib/types";

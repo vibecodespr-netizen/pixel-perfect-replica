@@ -1,7 +1,29 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { getRequest } from "@tanstack/react-start/server";
+import { requestAccessToken } from "./token-cookie";
 
 let client: SupabaseClient | undefined;
+let publicClient: SupabaseClient | undefined;
+
+function resolveSupabaseUrl(): string | undefined {
+  const direct = process.env["SUPABASE_URL"]?.trim() || process.env["VITE_SUPABASE_URL"]?.trim();
+  if (direct) return direct.replace(/\/+$/, "");
+  const projectId = (process.env["project_id"] || process.env["SUPABASE_PROJECT_ID"] || process.env["VITE_SUPABASE_PROJECT_ID"])?.trim();
+  return projectId ? `https://${projectId}.supabase.co` : undefined;
+}
+
+function serverKeyFetch(key: string): typeof fetch {
+  // New-style opaque keys (sb_secret_/sb_publishable_) are sent as the apikey
+  // header only, never as a bearer token equal to the key itself.
+  const opaque = key.startsWith("sb_secret_") || key.startsWith("sb_publishable_");
+  return (input, init) => {
+    const headers = new Headers(typeof Request !== "undefined" && input instanceof Request ? input.headers : undefined);
+    if (init?.headers) new Headers(init.headers).forEach((value, header) => headers.set(header, value));
+    if (opaque && headers.get("Authorization") === `Bearer ${key}`) headers.delete("Authorization");
+    headers.set("apikey", key);
+    return fetch(input, { ...init, headers });
+  };
+}
 
 /**
  * Trusted server-side client for the owner's own Supabase project (secrets: project_id, secret_key;
@@ -10,28 +32,32 @@ let client: SupabaseClient | undefined;
  */
 export function db(): SupabaseClient {
   if (client) return client;
-  const supabaseUrl = (process.env["SUPABASE_URL"])?.trim();
-  const projectIdEnv = (process.env["project_id"] || process.env["SUPABASE_PROJECT_ID"])?.trim();
-  const secretKey = (process.env["secret_key"] || process.env["SUPABASE_SERVICE_ROLE_KEY"])?.trim();
-  
-  let url = projectIdEnv;
-  if (!url && supabaseUrl) {
-    url = supabaseUrl;
-  }
-  if (!url || !secretKey) throw new Error("The Supabase secrets project_id/SUPABASE_URL and secret_key/SUPABASE_SERVICE_ROLE_KEY are not set.");
-  
-  const finalUrl = url.startsWith("http") ? url.replace(/\/+$/, "") : `https://${url}.supabase.co`;
-  // New-style secret keys are sent as the apikey header only, never as a bearer token.
-  const opaque = secretKey.startsWith("sb_secret_");
-  const keyFetch: typeof fetch = (input, init) => {
-    const headers = new Headers(typeof Request !== "undefined" && input instanceof Request ? input.headers : undefined);
-    if (init?.headers) new Headers(init.headers).forEach((value, key) => headers.set(key, value));
-    if (opaque && headers.get("Authorization") === `Bearer ${secretKey}`) headers.delete("Authorization");
-    headers.set("apikey", secretKey);
-    return fetch(input, { ...init, headers });
-  };
-  client = createClient(finalUrl, secretKey, { global: { fetch: keyFetch }, auth: { persistSession: false, autoRefreshToken: false } });
+  const finalUrl = resolveSupabaseUrl();
+  const secretKey = (process.env["secret_key"] || process.env["SUPABASE_SERVICE_ROLE_KEY"] || process.env["SUPABASE_SECRET_KEY"])?.trim();
+  if (!finalUrl || !secretKey) throw new Error("The Supabase server secrets SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are not set.");
+  client = createClient(finalUrl, secretKey, { global: { fetch: serverKeyFetch(secretKey) }, auth: { persistSession: false, autoRefreshToken: false } });
   return client;
+}
+
+/**
+ * Server-side client using the publishable/anon key. RLS is enforced exactly
+ * as for a browser visitor, which is sufficient for the public catalogue,
+ * articles, branches and approved reviews. Keeps the storefront data-driven
+ * even when the service-role secret is not configured.
+ */
+export function publicDb(): SupabaseClient {
+  if (publicClient) return publicClient;
+  const finalUrl = resolveSupabaseUrl();
+  const anonKey = (
+    process.env["SUPABASE_PUBLISHABLE_KEY"] ||
+    process.env["SUPABASE_ANON_KEY"] ||
+    process.env["publishable_key"] ||
+    process.env["VITE_SUPABASE_PUBLISHABLE_KEY"] ||
+    process.env["VITE_SUPABASE_ANON_KEY"]
+  )?.trim();
+  if (!finalUrl || !anonKey) throw new Error("Public Supabase configuration (SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY) is missing.");
+  publicClient = createClient(finalUrl, anonKey, { global: { fetch: serverKeyFetch(anonKey) }, auth: { persistSession: false, autoRefreshToken: false } });
+  return publicClient;
 }
 
 /** The signed-in user's id; throws when nobody is signed in. */
@@ -41,14 +67,13 @@ export async function requireUserId(): Promise<string> {
   return id;
 }
 
-/** The signed-in user's id, or null for a guest. Never throws. */
+/** The signed-in user's id, or null for a guest. Never throws.
+ * Verifies the access token against Supabase Auth from either the Bearer header
+ * (serverFn RPCs) or the session cookie (SSR requests). */
 export async function optionalUserId(): Promise<string | null> {
   try {
-    const request = getRequest();
-    if (!request) return null;
-    const authHeader = request.headers.get("authorization");
-    if (!authHeader?.startsWith("Bearer ")) return null;
-    const token = authHeader.slice(7);
+    const token = requestAccessToken(getRequest());
+    if (!token) return null;
     const { data: { user }, error } = await db().auth.getUser(token);
     if (error || !user) return null;
     return user.id;

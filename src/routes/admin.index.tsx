@@ -33,7 +33,8 @@ function Overview() {
     onSuccess: (r) => { if (r.ok) toast.success(r.message); else toast.error(r.message); void queryClient.invalidateQueries({ queryKey: ["admin"] }); },
     onError: () => toast.error("We could not remove the samples."),
   });
-  const d = overview.data;
+  const d = overview.data as (typeof overview.data & { sample_blog_posts?: number }) | undefined;
+  const hasSamples = !!d && ((d.sample_products ?? 0) > 0 || (d.sample_blog_posts ?? 0) > 0);
   return (
     <div>
       <h1 className="text-3xl font-bold">Overview</h1>
@@ -42,18 +43,16 @@ function Overview() {
         : overview.isError || !d ? <p role="alert" className="mt-8 rounded-xl border bg-card p-8 text-center">We could not load the overview. Please refresh the page.</p>
         : (
           <>
-            {d.sample_products > 0 && (
+            {hasSamples && account.data?.me.isAdmin && (
               <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-warning/50 bg-card p-5">
-                <p className="max-w-2xl text-sm"><strong>{d.sample_products} sample products</strong> are in the shop so you can try everything out. They are labelled “Sample” for visitors. Add your real products, then remove the samples.</p>
-                {account.data?.me.isAdmin && (
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild><Button variant="outline" disabled={samples.isPending}>Remove sample products</Button></AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader><AlertDialogTitle>Remove all sample products?</AlertDialogTitle><AlertDialogDescription>Samples that were part of a test order are hidden instead of deleted.</AlertDialogDescription></AlertDialogHeader>
-                      <AlertDialogFooter><AlertDialogCancel>Keep them</AlertDialogCancel><AlertDialogAction onClick={() => samples.mutate()}>Remove</AlertDialogAction></AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                )}
+                <p className="max-w-2xl text-sm"><strong>{d.sample_products ?? 8} sample products</strong> and <strong>{d.sample_blog_posts ?? 3} sample blog articles</strong> are in the site so you can try everything out. They are labelled “Sample” for visitors. Add your real catalogue, then remove all sample content in one click.</p>
+                <AlertDialog>
+                  <AlertDialogTrigger asChild><Button variant="outline" disabled={samples.isPending}>{samples.isPending ? "Removing…" : "Remove sample content"}</Button></AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader><AlertDialogTitle>Remove all sample products and articles?</AlertDialogTitle><AlertDialogDescription>Sample products that were part of a test order are hidden instead of deleted; sample articles are deleted. This cannot be undone.</AlertDialogDescription></AlertDialogHeader>
+                    <AlertDialogFooter><AlertDialogCancel>Keep samples</AlertDialogCancel><AlertDialogAction onClick={() => samples.mutate()}>Remove samples</AlertDialogAction></AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
               </div>
             )}
             <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

@@ -1,7 +1,9 @@
+import { getRequest } from "@tanstack/react-start/server";
 import { db, isUuid } from "./db.server";
 import { loadProductsByIds } from "./catalog.server";
 import { loadRoles } from "./admin.server";
 import { normalizeKenyanPhone } from "./format";
+import { requestAccessToken } from "./token-cookie";
 
 export async function loadAccount(userId: string) {
   const [profile, orders, appointments, prescriptions, me] = await Promise.all([
@@ -44,6 +46,40 @@ export async function toggleWishlist(userId: string, productId: string): Promise
   if (data?.length) return { saved: false };
   const { error } = await db().from("wishlists").insert({ user_id: userId, product_id: productId });
   return { saved: !error };
+}
+
+/** Grants staff/admin roles from an email invitation after proving the caller
+ * controls that email via their verified Supabase token. Runs with the service
+ * role so RLS cannot hide invitations from the invitee. */
+export async function claimMyInvites(userId: string) {
+  const token = requestAccessToken(getRequest());
+  if (!token) return { claimed: false, roles: [] as string[] };
+
+  const { data: authData, error: authError } = await db().auth.getUser(token);
+  const email = authData.user?.email?.trim().toLowerCase() ?? "";
+  if (authError || !email || authData.user?.id !== userId) return { claimed: false, roles: [] as string[] };
+
+  const { data: invites, error: inviteError } = await db()
+    .from("invitations")
+    .select("id, role")
+    .eq("email", email)
+    .is("used_at", null);
+  if (inviteError || !invites?.length) return { claimed: false, roles: [] as string[] };
+
+  const roles: string[] = [];
+  for (const invite of invites as { id: string; role: string }[]) {
+    if (invite.role !== "admin" && invite.role !== "staff") continue;
+    const { error: roleError } = await db()
+      .from("user_roles")
+      .upsert({ user_id: userId, role: invite.role }, { onConflict: "user_id,role" });
+    if (roleError) {
+      console.error("Invite role grant failed", roleError);
+      continue;
+    }
+    await db().from("invitations").update({ used_at: new Date().toISOString() }).eq("id", invite.id);
+    roles.push(invite.role);
+  }
+  return { claimed: roles.length > 0, roles, me: await loadRoles(userId) };
 }
 
 export async function addReview(userId: string, productId: string, rating: number, body: string) {

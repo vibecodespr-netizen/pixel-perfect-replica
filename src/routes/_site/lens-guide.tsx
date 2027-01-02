@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import lensesImg from "@/assets/lenses.webp.asset.json";
+import { lenses as lensesImg } from "@/lib/assets";
 import { AdviceNote, PageHeader } from "@/components/site/SiteShell";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -45,7 +45,7 @@ function LensGuide() {
             <h2 className="text-2xl font-bold">Worth discussing with our team</h2>
             {suggestions.length === 0 ? (
               <div className="mt-6 overflow-hidden rounded-2xl border bg-card">
-                <img src={lensesImg.url} alt="" loading="lazy" className="aspect-[16/9] w-full object-cover" />
+                <img src={lensesImg} alt="" loading="lazy" className="aspect-[16/9] w-full object-cover" />
                 <p className="p-6 text-muted-foreground">Your suggestions appear here as you tick the boxes, each with the reason it was chosen.</p>
               </div>
             ) : (

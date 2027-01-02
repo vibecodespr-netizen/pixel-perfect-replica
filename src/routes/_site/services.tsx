@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { ArrowRight, Clock } from "lucide-react";
-import exam from "@/assets/exam.webp.asset.json";
+import { exam } from "@/lib/assets";
 import { AdviceNote, PageHeader } from "@/components/site/SiteShell";
 import { Button } from "@/components/ui/button";
 import { useSite } from "@/hooks/use-site";
@@ -45,7 +45,7 @@ function Services() {
         </ul>
 
         <section className="mt-16 grid items-center gap-12 lg:grid-cols-2">
-          <div className="overflow-hidden rounded-[2rem] bg-muted"><img src={exam.url} alt="Optometrist examining a patient's eyes" width={1400} height={1050} loading="lazy" className="aspect-[4/3] size-full object-cover" /></div>
+          <div className="overflow-hidden rounded-[2rem] bg-muted"><img src={exam} alt="Optometrist examining a patient's eyes" width={1400} height={1050} loading="lazy" className="aspect-[4/3] size-full object-cover" /></div>
           <div>
             <p className="eyebrow">When to book</p>
             <h2 className="mt-3 text-3xl font-bold">Signs it is time for an eye examination</h2>

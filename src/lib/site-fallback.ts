@@ -1,23 +1,24 @@
 import type { SiteData } from "./types";
+import { VERIFIED_CONTACT } from "./contact";
 
 /** Real, owner-verified contact details only. Never invents branches, opening
  * hours, delivery fees, products, prices or reviews. */
 export function fallbackSiteData(): SiteData {
   return {
     settings: {
-      phone: "254796409585",
-      whatsapp: "https://wa.me/254796409585",
-      email: "dewopticals@gmail.com",
+      phone: VERIFIED_CONTACT.phone,
+      whatsapp: VERIFIED_CONTACT.whatsapp,
+      email: VERIFIED_CONTACT.email,
       announcement: null,
       delivery_fee_nairobi: null,
       delivery_fee_thika: null,
       delivery_fee_other: null,
       free_delivery_threshold: null,
       appointment_cutoff_hours: 2,
-      facebook_url: "https://www.facebook.com/profile.php?id=61598309064204",
+      facebook_url: VERIFIED_CONTACT.facebook,
       instagram_url: null,
-      tiktok_url: "https://www.tiktok.com/@dewopticals?is_from_webapp=1&sender_device=pc",
-      youtube_url: "https://youtube.com/@dewopticals?si=h9e6_0o4g4nybuvo",
+      tiktok_url: VERIFIED_CONTACT.tiktok,
+      youtube_url: VERIFIED_CONTACT.youtube,
     },
     branches: [],
     categories: [],

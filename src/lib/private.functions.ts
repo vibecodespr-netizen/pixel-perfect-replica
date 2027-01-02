@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "./auth-middleware";
-import { addReview, loadAccount, saveProfile, toggleWishlist, wishlistIds, wishlistProducts } from "./account.server";
+import { addReview, claimMyInvites, loadAccount, saveProfile, toggleWishlist, wishlistIds, wishlistProducts } from "./account.server";
 import {
   deleteRow, listOrders, listRows, loadOverview, loadTeam, prescriptionFileUrl, removeSamples, requireStaff, revokeRole,
   saveRow, saveSettings, updateOrder, uploadMedia,
@@ -15,6 +15,7 @@ export const getAccount = createServerFn({ method: "GET" }).middleware([requireU
 export const updateProfile = createServerFn({ method: "POST" }).middleware([requireUser])
   .inputValidator((d) => z.object({ display_name: z.string().trim().max(100), phone: z.string().trim().max(20) }).parse(d))
   .handler(({ data, context }) => saveProfile(context.userId, data.display_name, data.phone));
+export const claimInvite = createServerFn({ method: "POST" }).middleware([requireUser]).handler(({ context }) => claimMyInvites(context.userId));
 export const getWishlistIds = createServerFn({ method: "GET" }).middleware([requireUser]).handler(({ context }) => wishlistIds(context.userId));
 export const getWishlistProducts = createServerFn({ method: "GET" }).middleware([requireUser]).handler(({ context }) => wishlistProducts(context.userId));
 export const toggleWishlistFn = createServerFn({ method: "POST" }).middleware([requireUser])

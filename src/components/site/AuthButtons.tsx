@@ -171,6 +171,9 @@ export function SignInButton({
                 <Button type="submit" disabled={loading || googleLoading} className="w-full">
                   {loading ? "Sending code..." : "Send sign-in code"}
                 </Button>
+                <p className="text-right text-xs">
+                  <a href="/reset-password" className="font-medium text-secondary underline-offset-2 hover:underline">Forgot password?</a>
+                </p>
               </form>
 
               <p className="text-xs text-muted-foreground">We'll email you a one-time code. If you don't have an account yet, one will be created.</p>

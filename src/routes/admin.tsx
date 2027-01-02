@@ -1,4 +1,4 @@
-import { Link, Outlet, createFileRoute, redirect } from "@tanstack/react-router";
+import { Link, Outlet, createFileRoute } from "@tanstack/react-router";
 import { ArrowLeft, Menu } from "lucide-react";
 import { useState } from "react";
 import { Logo } from "@/components/site/Logo";
@@ -9,11 +9,6 @@ import { useAccount, useSessionUser } from "@/hooks/use-site";
 import { RESOURCES, isResourceKey } from "@/lib/admin-resources";
 
 export const Route = createFileRoute("/admin")({
-  beforeLoad: ({ context }: { context: { session?: { user: { id: string } } | null } }) => {
-    if (!context.session) {
-      throw redirect({ to: "/sign-in", search: { next: "/admin" } });
-    }
-  },
   component: AdminLayout,
   head: () => ({ meta: [{ title: "Admin | DEW OPTICALS" }, { name: "robots", content: "noindex, nofollow" }] }),
 });

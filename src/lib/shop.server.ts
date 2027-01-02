@@ -3,6 +3,7 @@ import { loadCartLines, loadSiteData } from "./catalog.server";
 import { mpesaConfig, stkPush } from "./mpesa.server";
 import { computeTotals, promoProblem, type DeliveryArea, type Fulfilment, type PromoRule } from "./pricing";
 import { formatKES, normalizeKenyanPhone } from "./format";
+import { normalizeImageUrl } from "./image-normalizer";
 import type { OrderView } from "./types";
 
 export interface PlaceOrderInput {
@@ -132,7 +133,7 @@ export async function loadOrder(orderNumber: string, token: string): Promise<Ord
     payment_method: data.payment_method, fulfilment: data.fulfilment, customer_name: data.customer_name, phone: data.phone,
     delivery_area: data.delivery_area, delivery_address: data.delivery_address, branch_name: data.branch?.name ?? null,
     subtotal: data.subtotal, discount: data.discount, delivery_fee: data.delivery_fee, total: data.total,
-    items: data.items ?? [],
+    items: ((data.items ?? []) as { image?: string | null }[]).map((item) => ({ ...item, image: item.image ? normalizeImageUrl(item.image) : item.image ?? null })) as OrderView["items"],
     events: ((data.events ?? []) as OrderView["events"]).sort((a, b) => a.created_at.localeCompare(b.created_at)),
   };
 }

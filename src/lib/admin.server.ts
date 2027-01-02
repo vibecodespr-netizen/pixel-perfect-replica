@@ -262,15 +262,62 @@ export async function revokeRole(actor: Actor, roleId: string) {
   return { ok: true, message: "Access removed." };
 }
 
+// The three launch articles are sample content even before the is_sample
+// column migration is applied. Kept here so one-click removal works on the
+// live database regardless of migration state.
+const KNOWN_SAMPLE_BLOG_SLUGS = new Set([
+  "how-often-should-you-have-an-eye-examination",
+  "blue-light-and-screens-what-actually-helps",
+  "choosing-frames-for-your-face-shape",
+]);
+
+function isSampleBlogPost(post: { title?: unknown; slug?: unknown }): boolean {
+  const title = typeof post.title === "string" ? post.title : "";
+  const slug = typeof post.slug === "string" ? post.slug : "";
+  return /^\s*(sample|\[sample\])\s*[:\-–—]/i.test(title) || KNOWN_SAMPLE_BLOG_SLUGS.has(slug);
+}
+
 export async function removeSamples(actor: Actor) {
-  const { data, error } = await db().from("products").delete().eq("is_sample", true).select("id");
-  if (error) {
-    // Samples that appear in orders cannot be deleted; hide them instead.
+  // --- Sample products: hard delete when possible, hide when referenced by orders ---
+  const { data: removedProducts, error: productError } = await db().from("products").delete().eq("is_sample", true).select("id");
+  let productCount = removedProducts?.length ?? 0;
+  let productMessage = "";
+  if (productError) {
     const hidden = await db().from("products").update({ is_active: false }).eq("is_sample", true).select("id");
-    return { ok: !hidden.error, message: hidden.error ? "We could not remove the samples." : `${hidden.data?.length ?? 0} sample items hidden from the shop.` };
+    if (hidden.error) return { ok: false, message: "We could not remove the sample products." };
+    productCount = hidden.data?.length ?? 0;
+    productMessage = `${productCount} sample products hidden (they appear in test orders). `;
+  } else if (removedProducts?.length) {
+    await audit(actor, "products", "delete", null, `${removedProducts.length} sample products removed`);
   }
-  await audit(actor, "products", "delete", null, `${data?.length ?? 0} sample products removed`);
-  return { ok: true, message: `${data?.length ?? 0} sample items removed.` };
+
+  // --- Sample blog articles: find by label/slug (works without the is_sample column) ---
+  const { data: posts, error: listError } = await db().from("blog_posts").select("id, title, slug");
+  if (listError) {
+    return { ok: true, message: `${productMessage}Products processed, but sample articles could not be loaded.` };
+  }
+  const sampleIds = ((posts ?? []) as { id: string; title: string; slug: string }[])
+    .filter(isSampleBlogPost)
+    .map((p) => p.id);
+  let blogCount = 0;
+  if (sampleIds.length) {
+    const { data: removedPosts, error: blogError } = await db().from("blog_posts").delete().in("id", sampleIds).select("id");
+    if (blogError) {
+      // Referenced nowhere by other tables, but RLS/policy hiccups can still block; hide instead.
+      const hiddenPosts = await db().from("blog_posts").update({ is_active: false }).in("id", sampleIds).select("id");
+      if (hiddenPosts.error) return { ok: false, message: "We could not remove the sample articles." };
+      blogCount = hiddenPosts.data?.length ?? 0;
+      await audit(actor, "blog_posts", "update", null, `${blogCount} sample articles hidden`);
+    } else {
+      blogCount = removedPosts?.length ?? sampleIds.length;
+      await audit(actor, "blog_posts", "delete", null, `${blogCount} sample articles removed`);
+    }
+  }
+
+  if (productCount === 0 && blogCount === 0) {
+    return { ok: true, message: "No sample content was found — your catalogue is all real content." };
+  }
+  return { ok: true, message: `${productMessage}${productCount} sample products and ${blogCount} sample articles removed.`.trim() };
 }
 
 export async function saveSettings(actor: Actor, v: Record<string, unknown>) {

@@ -15,9 +15,6 @@ import { loadSession } from "@/integrations/auth/session";
 import { AuthSessionProvider } from "@/integrations/auth/auth-client";
 import { getSiteData } from "@/lib/public.functions";
 import appCss from "../styles.css?url";
-export function reportLovableError(_error: unknown, _context?: Record<string, unknown>) {
-  // no-op
-}
 
 function NotFoundComponent() {
   return (
@@ -44,9 +41,6 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
-  useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
-  }, [error]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">

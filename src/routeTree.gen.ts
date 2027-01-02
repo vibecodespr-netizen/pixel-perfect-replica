@@ -22,6 +22,7 @@ import { Route as SiteFrameFinderRouteImport } from './routes/_site/frame-finder
 import { Route as SiteLensGuideRouteImport } from './routes/_site/lens-guide'
 import { Route as SiteLocationsRouteImport } from './routes/_site/locations'
 import { Route as SitePrescriptionRouteImport } from './routes/_site/prescription'
+import { Route as SiteResetPasswordRouteImport } from './routes/_site/reset-password'
 import { Route as SiteServicesRouteImport } from './routes/_site/services'
 import { Route as SiteSignInRouteImport } from './routes/_site/sign-in'
 import { Route as SiteTrackRouteImport } from './routes/_site/track'
@@ -29,6 +30,7 @@ import { Route as SiteTryOnRouteImport } from './routes/_site/try-on'
 import { Route as SiteWishlistRouteImport } from './routes/_site/wishlist'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminSectionRouteImport } from './routes/admin.$section'
+import { Route as AuthConfirmRouteImport } from './routes/auth.confirm'
 import { Route as SiteAppointmentReferenceRouteImport } from './routes/_site/appointment.$reference'
 import { Route as SiteBlogIndexRouteImport } from './routes/_site/blog.index'
 import { Route as SiteBlogSlugRouteImport } from './routes/_site/blog.$slug'
@@ -102,6 +104,11 @@ const SitePrescriptionRoute = SitePrescriptionRouteImport.update({
   path: '/prescription',
   getParentRoute: () => SiteRoute,
 } as any)
+const SiteResetPasswordRoute = SiteResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => SiteRoute,
+} as any)
 const SiteServicesRoute = SiteServicesRouteImport.update({
   id: '/services',
   path: '/services',
@@ -136,6 +143,11 @@ const AdminSectionRoute = AdminSectionRouteImport.update({
   id: '/$section',
   path: '/$section',
   getParentRoute: () => AdminRoute,
+} as any)
+const AuthConfirmRoute = AuthConfirmRouteImport.update({
+  id: '/auth/confirm',
+  path: '/auth/confirm',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const SiteAppointmentReferenceRoute =
   SiteAppointmentReferenceRouteImport.update({
@@ -193,12 +205,14 @@ export interface FileRoutesByFullPath {
   '/lens-guide': typeof SiteLensGuideRoute
   '/locations': typeof SiteLocationsRoute
   '/prescription': typeof SitePrescriptionRoute
+  '/reset-password': typeof SiteResetPasswordRoute
   '/services': typeof SiteServicesRoute
   '/sign-in': typeof SiteSignInRoute
   '/track': typeof SiteTrackRoute
   '/try-on': typeof SiteTryOnRoute
   '/wishlist': typeof SiteWishlistRoute
   '/admin/$section': typeof AdminSectionRoute
+  '/auth/confirm': typeof AuthConfirmRoute
   '/admin/': typeof AdminIndexRoute
   '/appointment/$reference': typeof SiteAppointmentReferenceRoute
   '/blog/$slug': typeof SiteBlogSlugRoute
@@ -221,12 +235,14 @@ export interface FileRoutesByTo {
   '/lens-guide': typeof SiteLensGuideRoute
   '/locations': typeof SiteLocationsRoute
   '/prescription': typeof SitePrescriptionRoute
+  '/reset-password': typeof SiteResetPasswordRoute
   '/services': typeof SiteServicesRoute
   '/sign-in': typeof SiteSignInRoute
   '/track': typeof SiteTrackRoute
   '/try-on': typeof SiteTryOnRoute
   '/wishlist': typeof SiteWishlistRoute
   '/admin/$section': typeof AdminSectionRoute
+  '/auth/confirm': typeof AuthConfirmRoute
   '/admin': typeof AdminIndexRoute
   '/appointment/$reference': typeof SiteAppointmentReferenceRoute
   '/blog/$slug': typeof SiteBlogSlugRoute
@@ -252,12 +268,14 @@ export interface FileRoutesById {
   '/_site/lens-guide': typeof SiteLensGuideRoute
   '/_site/locations': typeof SiteLocationsRoute
   '/_site/prescription': typeof SitePrescriptionRoute
+  '/_site/reset-password': typeof SiteResetPasswordRoute
   '/_site/services': typeof SiteServicesRoute
   '/_site/sign-in': typeof SiteSignInRoute
   '/_site/track': typeof SiteTrackRoute
   '/_site/try-on': typeof SiteTryOnRoute
   '/_site/wishlist': typeof SiteWishlistRoute
   '/admin/$section': typeof AdminSectionRoute
+  '/auth/confirm': typeof AuthConfirmRoute
   '/admin/': typeof AdminIndexRoute
   '/_site/appointment/$reference': typeof SiteAppointmentReferenceRoute
   '/_site/blog/$slug': typeof SiteBlogSlugRoute
@@ -283,12 +301,14 @@ export interface FileRouteTypes {
     | '/lens-guide'
     | '/locations'
     | '/prescription'
+    | '/reset-password'
     | '/services'
     | '/sign-in'
     | '/track'
     | '/try-on'
     | '/wishlist'
     | '/admin/$section'
+    | '/auth/confirm'
     | '/admin/'
     | '/appointment/$reference'
     | '/blog/$slug'
@@ -311,12 +331,14 @@ export interface FileRouteTypes {
     | '/lens-guide'
     | '/locations'
     | '/prescription'
+    | '/reset-password'
     | '/services'
     | '/sign-in'
     | '/track'
     | '/try-on'
     | '/wishlist'
     | '/admin/$section'
+    | '/auth/confirm'
     | '/admin'
     | '/appointment/$reference'
     | '/blog/$slug'
@@ -341,12 +363,14 @@ export interface FileRouteTypes {
     | '/_site/lens-guide'
     | '/_site/locations'
     | '/_site/prescription'
+    | '/_site/reset-password'
     | '/_site/services'
     | '/_site/sign-in'
     | '/_site/track'
     | '/_site/try-on'
     | '/_site/wishlist'
     | '/admin/$section'
+    | '/auth/confirm'
     | '/admin/'
     | '/_site/appointment/$reference'
     | '/_site/blog/$slug'
@@ -362,6 +386,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SiteRoute: typeof SiteRouteWithChildren
   AdminRoute: typeof AdminRouteWithChildren
+  AuthConfirmRoute: typeof AuthConfirmRoute
   ApiPublicMediaSplatRoute: typeof ApiPublicMediaSplatRoute
   ApiPublicMpesaCallbackTokenRoute: typeof ApiPublicMpesaCallbackTokenRoute
 }
@@ -459,6 +484,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitePrescriptionRouteImport
       parentRoute: typeof SiteRoute
     }
+    '/_site/reset-password': {
+      id: '/_site/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof SiteResetPasswordRouteImport
+      parentRoute: typeof SiteRoute
+    }
     '/_site/services': {
       id: '/_site/services'
       path: '/services'
@@ -507,6 +539,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/$section'
       preLoaderRoute: typeof AdminSectionRouteImport
       parentRoute: typeof AdminRoute
+    }
+    '/auth/confirm': {
+      id: '/auth/confirm'
+      path: '/auth/confirm'
+      fullPath: '/auth/confirm'
+      preLoaderRoute: typeof AuthConfirmRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_site/appointment/$reference': {
       id: '/_site/appointment/$reference'
@@ -578,6 +617,7 @@ interface SiteRouteChildren {
   SiteLensGuideRoute: typeof SiteLensGuideRoute
   SiteLocationsRoute: typeof SiteLocationsRoute
   SitePrescriptionRoute: typeof SitePrescriptionRoute
+  SiteResetPasswordRoute: typeof SiteResetPasswordRoute
   SiteServicesRoute: typeof SiteServicesRoute
   SiteSignInRoute: typeof SiteSignInRoute
   SiteTrackRoute: typeof SiteTrackRoute
@@ -602,6 +642,7 @@ const SiteRouteChildren: SiteRouteChildren = {
   SiteLensGuideRoute: SiteLensGuideRoute,
   SiteLocationsRoute: SiteLocationsRoute,
   SitePrescriptionRoute: SitePrescriptionRoute,
+  SiteResetPasswordRoute: SiteResetPasswordRoute,
   SiteServicesRoute: SiteServicesRoute,
   SiteSignInRoute: SiteSignInRoute,
   SiteTrackRoute: SiteTrackRoute,
@@ -633,6 +674,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SiteRoute: SiteRouteWithChildren,
   AdminRoute: AdminRouteWithChildren,
+  AuthConfirmRoute: AuthConfirmRoute,
   ApiPublicMediaSplatRoute: ApiPublicMediaSplatRoute,
   ApiPublicMpesaCallbackTokenRoute: ApiPublicMpesaCallbackTokenRoute,
 }

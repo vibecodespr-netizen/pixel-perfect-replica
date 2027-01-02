@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { Eye, Gem, HeartHandshake } from "lucide-react";
-import boutique from "@/assets/boutique.webp.asset.json";
+import { boutique } from "@/lib/assets";
 import { PageHeader } from "@/components/site/SiteShell";
 import { Button } from "@/components/ui/button";
 
@@ -29,7 +29,7 @@ function About() {
       <PageHeader eyebrow="About us" title="Clarity in Every Detail." intro="DEW OPTICALS is an optical practice and eyewear retailer serving Nairobi and Thika. We believe good vision deserves both careful clinical attention and beautifully made eyewear." />
       <div className="container-page py-12 md:py-16">
         <div className="grid items-center gap-12 lg:grid-cols-2">
-          <div className="overflow-hidden rounded-[2rem] bg-muted"><img src={boutique.url} alt="Customer trying on frames in an optical boutique" width={1400} height={1050} className="aspect-[4/3] size-full object-cover" /></div>
+          <div className="overflow-hidden rounded-[2rem] bg-muted"><img src={boutique} alt="Customer trying on frames in an optical boutique" width={1400} height={1050} className="aspect-[4/3] size-full object-cover" /></div>
           <div>
             <h2 className="text-3xl font-bold">Your vision. Our priority.</h2>
             <p className="mt-5 leading-relaxed text-muted-foreground">Every pair of glasses starts with understanding how you see and how you live. We take the time to examine your eyes properly, explain your options in plain language and help you choose frames you will enjoy wearing.</p>

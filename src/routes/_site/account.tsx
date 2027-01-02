@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AccountPasswordCard } from "@/components/site/PasswordForms";
 import { useAccount, useSessionUser } from "@/hooks/use-site";
 import { formatDate, formatDateTime, formatKES, titleCase } from "@/lib/format";
 import { updateProfile } from "@/lib/private.functions";
@@ -56,6 +57,7 @@ function Account() {
                 <TabsTrigger value="appointments">Appointments ({data.appointments.length})</TabsTrigger>
                 <TabsTrigger value="prescriptions">Quotations ({data.prescriptions.length})</TabsTrigger>
                 <TabsTrigger value="details">My details</TabsTrigger>
+                <TabsTrigger value="security">Password</TabsTrigger>
               </TabsList>
               <TabsContent value="orders" className="mt-6">
                 {data.orders.length === 0 ? <Empty action={<Button asChild><Link to="/eyewear">Browse eyewear</Link></Button>}>You have not placed an order yet.</Empty> : (
@@ -97,6 +99,7 @@ function Account() {
                 )}
               </TabsContent>
               <TabsContent value="details" className="mt-6"><DetailsForm name={data.profile?.display_name ?? user.name ?? ""} phone={data.profile?.phone ?? ""} /></TabsContent>
+              <TabsContent value="security" className="mt-6"><AccountPasswordCard email={user.email} /></TabsContent>
             </Tabs>
           )}
       </div>

@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import React, { useEffect, useState, type ReactNode } from "react";
+import { claimInvite } from "@/lib/private.functions";
 import type { ClientSession, ClientUser } from "./session";
 
 export type { ClientSession, ClientUser };
@@ -62,14 +63,12 @@ export function useSession() {
             await supabase.from("profiles").upsert({
               user_id: u.id,
               display_name: displayName,
+              email,
               updated_at: new Date().toISOString(),
             }, { onConflict: "user_id" });
-            if (email) {
-              const { data: invite } = await supabase.from("invitations").select("role").eq("email", email).maybeSingle();
-              if (invite && (invite.role === "staff" || invite.role === "admin")) {
-                await supabase.from("user_roles").upsert({ user_id: u.id, role: invite.role }, { onConflict: "user_id,role" });
-              }
-            }
+            // Invitations are admin-readable under RLS, so the role grant is
+            // performed by the verified server function rather than the browser.
+            await claimInvite();
           } catch (err) {
             console.error("Profile/invite sync failed after sign-in", err);
           }

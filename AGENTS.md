@@ -1,30 +1,36 @@
-<!-- LOVABLE:BEGIN -->
-> [!IMPORTANT]
-> This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
-> published git history — force pushing, or rebasing/amending/squashing commits
-> that are already pushed — as it rewrites history on Lovable's side and the
-> user will likely lose their project history.
->
-> Commits you push to the connected branch sync back to Lovable and show up in
-> the editor, so keep the branch in a working state.
+# DEW OPTICALS — Repository Guidelines
 
-## What Lovable manages
+DEW OPTICALS is an independent TanStack Start application backed by the owner's
+own Supabase project. It does not depend on any external app-builder runtime,
+auth proxy, cloud proxy, or managed AI gateway.
 
-Rules outside this block are the project's own. Change the pieces below in
-Lovable, not by hand. With the [Lovable MCP](https://mcp.lovable.dev)
-connected, `send_message` asks Lovable to do it; otherwise ask the user to
-use the editor.
+## Architecture
+- `src/routes/` — TanStack Start file routes and server routes.
+- `src/lib/*.server.ts` — trusted server-only data layer (uses `db()` from
+  `src/lib/db.server.ts`). Never import `.server.ts` modules from client code.
+- `src/lib/private.functions.ts` / `public.functions.ts` — server functions with
+  explicit input validation and authorization.
+- `src/integrations/supabase/client.ts` — browser/SSR Supabase Auth client using
+  the publishable key only.
+- `src/integrations/auth/` — session hook and SSR session loader.
+- `drizzle/migrations/` — version-controlled PostgreSQL schema and RLS policies.
 
-- **Database.** Do not add or edit `supabase/migrations/` or `drizzle/`.
-  Ask Lovable to change the schema.
-- **Generated files.** Do not edit a file whose header says it is automatically
-  generated.
-- **AI gateway.** Keep model calls on Lovable's gateway, and keep
-  `LOVABLE_API_KEY` out of browser code.
-- **Connectors.** Lovable provides native connectors. `list_connectors` shows
-  which are enabled; `get_connector_setup_url` only returns the dashboard link. When a
-  connector is enabled, calls go through the connector gateway and need
-  `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
-  own key and store it in Secrets.
-- **Secrets.** Lovable manages them. Do not put secret values in the repo.
-<!-- LOVABLE:END -->
+## Security rules
+- Never commit `.env` or secret values. Use `.env.example` as the variable reference.
+- Service-role / secret keys are server-only (`SUPABASE_SERVICE_ROLE_KEY` or
+  `SUPABASE_SECRET_KEY`), never bundled for the browser or logged.
+- Never trust client-provided roles. All admin/staff operations must verify the
+  session token with Supabase Auth and check `user_roles` on the server.
+- Public pages must render even when authentication or site data is unavailable.
+
+## Development
+```sh
+npm install
+npm run dev
+npx tsc --noEmit
+npm test
+npm run build
+```
+
+Database migrations are applied to the owner's Supabase PostgreSQL database
+using `DATABASE_URL` (or `SUPABASE_DB_URL`) with `npx drizzle-kit migrate`.
