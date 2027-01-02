@@ -33,7 +33,7 @@ function SignIn() {
           </div>
         )}
         {user ? (
-          <Button asChild size="lg" className="mt-8 rounded-full px-7"><Link to="/account">Go to my account</Link></Button>
+          <Button asChild size="lg" className="mt-8 rounded-full px-7"><Link to={next}>Continue</Link></Button>
         ) : (
           <>
             <p className="mt-3 text-muted-foreground">Sign in or create an account to follow your orders, manage appointments and save frames. You choose how to sign in on the next screen: email code or Google.</p>
